@@ -548,7 +548,7 @@ async function doBd(A){
   for(const r of A.slice(1)){const id=String(r[c('Star ID')]||'').trim();if(!id)continue;
     const s=asStr(r[c('Incident Date')]);const m=s.match(/(\d{2})-(\d{2})-(\d{4})/);const date=m?`${m[3]}-${m[2]}-${m[1]}`:s.slice(0,10);
     rows.push([id,date,/bonus/i.test(String(r[c('Type')]))?'Bonus':'Deduction',num(r[c('Amount')]),String(r[c('Reason')]||''),String(r[c('State')]||''),String(r[c('Notes')]||'').replace(/^N\/A$/,''),String(r[c('Tracking Number')]||'')])}
-  const key=ymd(new Date());for(let n=1;;n*=2){try{for(let i=0;i<n;i++)await db.doc('bd/'+key+(n>1?'_'+i:'')).set({at:new Date().toISOString(),rows:rows.filter((r,j)=>j%n===i)});break}catch(e){if(!big(e)||n>=64)throw e}}
+  const key=ymd(new Date())+'-'+Date.now().toString(36);for(let n=1;;n*=2){try{for(let i=0;i<n;i++)await db.doc('bd/'+key+(n>1?'_'+i:'')).set({at:new Date().toISOString(),rows:rows.filter((r,j)=>j%n===i)});break}catch(e){if(!big(e)||n>=64)throw e}}
   const seen=new Map(BD.map(r=>[bdKey(r),r]));rows.forEach(r=>seen.set(bdKey(r),r));BD=[...seen.values()];
   return rows.length;
 }
