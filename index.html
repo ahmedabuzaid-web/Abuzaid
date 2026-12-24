@@ -782,6 +782,7 @@ async function ovRender(){
 setSec(SEC);
 applyLang();load().then(()=>{if(HCUR)hrender()});
 {const v=location.hash.slice(1);go(['ov','hub','con','star'].includes(v)?v:null)}
+window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return BD},get TGT(){return TGT},dayAll,isAp,isPend,ymd,pd};
 }
 </script>
 <style>
@@ -807,7 +808,7 @@ applyLang();load().then(()=>{if(HCUR)hrender()});
 <div id="cbLog" aria-live="polite"></div><div id="cbSug"></div>
 <form id="cbF"><input id="cbI" autocomplete="off" placeholder="اسأل: غياب هب مدينتي النهارده"><button>إرسال</button></form></div>
 <script>
-(function(){
+(function(){with(window.__FD||{}){
 const $=id=>document.getElementById(id),log=$('cbLog');
 const norm=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const AR={'مدينتي':'madinaty','الشروق':'shorouk','شروق':'shorouk','هليوبوليس':'heliopolis','مصر الجديده':'heliopolis','شبرا':'shobra','وسط البلد':'downtown','داون تاون':'downtown','شيراتون':'sheraton','التجمع':'new cairo','القاهره الجديده':'new cairo','المنصوره':'mansoura','طلخا':'talkha','مطروح':'matrouh','بلبيس':'belbeis','دكرنس':'dikernis','العجمي':'agamy','الشرقيه':'sharkia','العبور':'obour','الهرم':'haram','امبابه':'imbaba','القطاميه':'katamya','اكتوبر':'october','حدائق اكتوبر':'hadayk october','المعادي':'maadi','الزقازيق':'zagazig','اسكندريه':'alex','الاسكندريه':'alex','طنطا':'tanta'};
@@ -965,17 +966,17 @@ function place(){const r=btn.getBoundingClientRect(),pw=pan.offsetWidth||380,ph=
 
 function toggle(){const h=pan.hidden;pan.hidden=!h;if(h){place();if(!log.children.length)add('أهلاً 👋 اسألني عن أي مندوب أو هب أو الرولز.\nاكتب "مساعدة" عشان تشوف كل اللي أقدر أعمله.','b');$('cbI').focus()}}
 function setPos(x,y){const w=btn.offsetWidth;x=Math.max(6,Math.min(x,innerWidth-w-6));y=Math.max(6,Math.min(y,innerHeight-w-6));Object.assign(btn.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
-try{const p=JSON.parse(localStorage.getItem('cbPos')||'null');if(p)requestAnimationFrame(()=>setPos(p.x*innerWidth,p.y*innerHeight))}catch(e){}
+
 let st=null;
 btn.addEventListener('pointerdown',e=>{const r=btn.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,moved:false};btn.setPointerCapture(e.pointerId)});
 btn.addEventListener('pointermove',e=>{if(!st)return;if(!st.moved&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<6)return;st.moved=true;btn.classList.add('drag');setPos(e.clientX-st.ox,e.clientY-st.oy);if(!pan.hidden)place()});
 btn.addEventListener('pointerup',e=>{if(!st)return;const m=st.moved;st=null;btn.classList.remove('drag');if(m){const r=btn.getBoundingClientRect();try{localStorage.setItem('cbPos',JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(_){}}else toggle()});
 btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
-addEventListener('resize',()=>{const r=btn.getBoundingClientRect();setPos(r.left,r.top);if(!pan.hidden)place()});
+addEventListener('resize',()=>{if(btn.hidden)return;const r=btn.getBoundingClientRect();setPos(r.left,r.top);if(!pan.hidden)place()});
 addEventListener('keydown',e=>{if(e.key==='Escape')pan.hidden=true});
 $('cbX').onclick=()=>$('cb').hidden=true;
-const show=()=>{const g=document.getElementById('gate');const ok=!(g&&!g.hidden)&&(typeof VIEW!=='undefined'&&!!VIEW);btn.hidden=!ok;if(!ok)pan.hidden=true};setInterval(show,500);show();
-})();
+const show=()=>{const g=document.getElementById('gate');const ok=!(g&&!g.hidden)&&(()=>{const h=document.getElementById('home');return !!(h&&h.hidden)})();const was=btn.hidden;btn.hidden=!ok;if(!ok)pan.hidden=true;else if(was){let p=null;try{p=JSON.parse(localStorage.getItem('cbPos')||'null')}catch(e){}if(p)setPos(p.x*innerWidth,p.y*innerHeight);else btn.removeAttribute('style')}};setInterval(show,500);show();
+}})();
 </script>
 
 </body>
