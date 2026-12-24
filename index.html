@@ -790,13 +790,15 @@ window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return B
 #cbBtn[hidden]{display:none}
 #cb{position:fixed;bottom:92px;right:24px;z-index:41;width:min(380px,calc(100vw - 24px));height:min(480px,calc(100vh - 100px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgb(0 0 0/.18);display:flex;flex-direction:column;overflow:hidden}
 #cb[hidden]{display:none}
+#cb{resize:both;min-width:300px;min-height:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}#cb.fs-s #cbLog{font-size:12px}#cb.fs-l #cbLog{font-size:16px}#cb.fs-xl #cbLog{font-size:18px}
+#cb .cbtools{display:flex;gap:2px}#cb .cbtools button{font-size:13px!important;padding:2px 5px;border-radius:6px}#cb .cbtools button:hover{background:rgb(255 255 255/.12)}
 #cbTip{box-sizing:border-box;position:fixed;z-index:44;max-width:240px;background:#14213d;color:#fff;border:2px solid #fff;border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgb(0 0 0/.35);cursor:pointer;animation:cbIn .35s ease}#cbTip[hidden]{display:none}@keyframes cbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #cb header{background:#14213d;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px;font-weight:600}
 #cb header button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
 #cbLog{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .cbm{max-width:94%;padding:8px 11px;border-radius:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .cbm.u{align-self:flex-end;background:#14213d;color:#fff}
-.cbm.b{align-self:flex-start;background:var(--brandbg);color:var(--ink,inherit)}
+.cbm.b{align-self:flex-start;background:var(--brandbg);color:var(--fg,var(--ink,inherit))}
 #cbSug{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
 #cbSug button{font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;cursor:pointer;color:inherit}
 #cb table{border-collapse:collapse;font-size:12px;width:100%;white-space:nowrap}#cb th,#cb td{border:1px solid var(--line);padding:3px 6px;text-align:start}#cb th{background:#14213d;color:#fff;position:sticky;top:0}.cbcp{margin-top:6px;font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 10px;cursor:pointer;color:inherit}
@@ -806,15 +808,15 @@ window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return B
 </style>
 <button id="cbBtn" type="button" aria-label="افتح بوصلة" title="أنا بوصلة 🧭 اسحبني لأي مكان ، ودوس عليا عشان تسأل" hidden><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
 <div id="cbTip" hidden role="status"></div>
-<div id="cb" hidden role="dialog" aria-label="بوصلة"><header><span id="cbAv" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span style="display:flex;flex-direction:column;line-height:1.2"><b>بوصلة</b><small style="font-weight:400;opacity:.75;font-size:11px">مساعد فريق الـ Fleet</small></span><button type="button" id="cbPop" title="طلّعني في نافذة صغيرة فوق أي برنامج" aria-label="Pop out" style="margin-inline-start:auto;font-size:16px">⧉</button><button type="button" id="cbX" aria-label="Close" style="margin-inline-start:0">×</button></header>
+<div id="cb" hidden role="dialog" aria-label="بوصلة"><header><span id="cbAv" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span style="display:flex;flex-direction:column;line-height:1.2"><b>بوصلة</b><small style="font-weight:400;opacity:.75;font-size:11px">مساعد فريق الـ Fleet</small></span><span class="cbtools" style="margin-inline-start:auto"><button type="button" id="cbSm" title="صغّر الخط" aria-label="Smaller text">A−</button><button type="button" id="cbLg" title="كبّر الخط" aria-label="Larger text">A+</button><button type="button" id="cbClr" title="امسح المحادثة" aria-label="Clear chat">🗑</button></span><button type="button" id="cbPop" title="طلّعني في نافذة صغيرة فوق أي برنامج" aria-label="Pop out" style="font-size:16px">⧉</button><button type="button" id="cbX" aria-label="Close" style="margin-inline-start:0">×</button></header>
 <div id="cbLog" aria-live="polite"></div><div id="cbSug"></div>
 <form id="cbF"><input id="cbI" autocomplete="off" placeholder="اسأل بوصلة…"><button>إرسال</button></form></div>
 <script>
 (function(){with(window.__FD||{}){
-const _C={};const $=id=>_C[id]||(_C[id]=document.getElementById(id)),log=$('cbLog');['cb','cbBtn','cbF','cbI','cbLog','cbPop','cbSug','cbX','cbTip'].forEach($);
+const _C={};const $=id=>_C[id]||(_C[id]=document.getElementById(id)),log=$('cbLog');['cb','cbBtn','cbF','cbI','cbLog','cbPop','cbSug','cbX','cbTip','cbSm','cbLg','cbClr'].forEach($);
 const norm=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const AR={'مدينتي':'madinaty','الشروق':'shorouk','شروق':'shorouk','هليوبوليس':'heliopolis','مصر الجديده':'heliopolis','شبرا':'shobra','وسط البلد':'downtown','داون تاون':'downtown','شيراتون':'sheraton','التجمع':'new cairo','القاهره الجديده':'new cairo','المنصوره':'mansoura','طلخا':'talkha','مطروح':'matrouh','بلبيس':'belbeis','دكرنس':'dikernis','العجمي':'agamy','الشرقيه':'sharkia','العبور':'obour','الهرم':'haram','امبابه':'imbaba','القطاميه':'katamya','اكتوبر':'october','حدائق اكتوبر':'hadayk october','المعادي':'maadi','الزقازيق':'zagazig','اسكندريه':'alex','الاسكندريه':'alex','طنطا':'tanta'};
-function add(t,who){const d=document.createElement('div');d.className='cbm '+who;if(t&&typeof t==='object'){d.textContent=t.text||'';if(t.svg){const w=document.createElement('div');w.style.marginTop='6px';w.innerHTML=t.svg;d.appendChild(w)}if(t.html){const w=document.createElement('div');w.style.cssText='margin-top:6px;overflow:auto;max-height:300px';w.innerHTML=t.html;d.appendChild(w);if(t.tsv){const b=document.createElement('button');b.type='button';b.textContent='📋 نسخ الجدول';b.className='cbcp';b.onclick=()=>{try{navigator.clipboard.writeText(t.tsv);b.textContent='✓ اتنسخ'}catch(e){}};d.appendChild(b)}}}else d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function add(t,who,noSave){if(!noSave&&typeof MEM!=='undefined'){MEM.h.push({w:who,t:(t&&typeof t==='object')?{text:t.text,html:t.html,svg:t.svg,tsv:t.tsv}:t});saveMem()}const d=document.createElement('div');d.className='cbm '+who;if(t&&typeof t==='object'){d.textContent=t.text||'';if(t.svg){const w=document.createElement('div');w.style.marginTop='6px';w.innerHTML=t.svg;d.appendChild(w)}if(t.html){const w=document.createElement('div');w.style.cssText='margin-top:6px;overflow:auto;max-height:300px';w.innerHTML=t.html;d.appendChild(w);if(t.tsv){const b=document.createElement('button');b.type='button';b.textContent='📋 نسخ الجدول';b.className='cbcp';b.onclick=()=>{try{navigator.clipboard.writeText(t.tsv);b.textContent='✓ اتنسخ'}catch(e){}};d.appendChild(b)}}}else d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
 const allHubs=()=>[...new Set(STARS.map(r=>r[2]).filter(Boolean))];
 function findHub(q){let n=norm(q);for(const[a,e]of Object.entries(AR).sort((x,y)=>y[0].length-x[0].length))if(n.includes(norm(a))){n+=' '+e;break}
   let best=null,bs=0;for(const h of allHubs()){const hn=norm(h).replace(/\bhub\b/,'').trim();const words=hn.split(/[\s-]+/).filter(w=>w.length>2);const sc=words.filter(w=>n.includes(w)).length/Math.max(1,words.length);if(sc>bs||(sc===bs&&sc>0&&h.length<(best||'').length)){bs=sc;best=h}}
@@ -838,7 +840,8 @@ async function answer(q){const n=norm(q);
   if(!STARS.length)return 'الداتا لسه بتحمل، جرب كمان ثواني.';
   if(/^(مساعده|help|ازاي|بتعمل ايه)/.test(n))return HELP;
   if(/^(انت مين|مين انت|اسمك|who are you|عرفني بنفسك|انت ايه)/.test(n))return 'أنا بوصلة 🧭 مساعد مخصص لفريق الـ Fleet في بوسطة. موجود عشان أساعدك: بدوّر في داتا الداش بورد وأرد عليك في ثواني.\n'+HELP;
-  if(/^(اهلا|هاي|hi|hello|السلام|صباح|مساء)/.test(n))return 'أهلاً بيك 👋 أنا بوصلة، مساعد فريق الـ Fleet. أقدر أساعدك في إيه؟';
+  if(/^(اهلا|هاي|hi|hello|السلام|صباح|مساء)/.test(n))return `أهلاً يا ${nick()} 👋 أنا بوصلة، مساعد فريق الـ Fleet. أقدر أساعدك في إيه؟`;
+  if(/^(انا مين|تعرفني|فاكرني|who am i)/.test(n))return `انت ${nick()} (${ME_()}) 😊 اتكلمنا ${MEM.n} مرة${MEM.last?`، وآخر سؤال كان: "${MEM.last}"`:''}.\nلو عايزني أناديك باسم تاني اكتب: اسمي …`;
   if(/^(احسب|calc)|^[\d٠-٩\s.,+\-*/×÷()%]+$|%\s*(من|of)/.test(n)){const c=calc(q);if(c)return c;if(/^(احسب|calc)/.test(n))return 'مش قادر أحسبها. اكتبها كده: احسب 1250 × 3 + 500';}
   if(/قارن|مقارنه|compare|\bvs\b/.test(n))return compare(q,n);
   if(/رولز|قاعده|القواعد|لايحه|rules|مكاف|حافز|بتتصرف|بيتصرف|جزاء/.test(n)&&!/جدول|مجموع|اجمالي|متوسط/.test(n)&&!findStars(q).length){const r=ruleQ(q,n);if(r)return r;if(/رولز|قاعده|القواعد|rules/.test(n))return 'ملقتش بند مطابق في الرولز. اكتب "الرولز" عشان تشوف كل البنود.'}
@@ -960,7 +963,7 @@ function ruleQ(q,n){const all=/^(الرولز|رولز|القواعد|rules|لا
 const HELP='أقدر أرد على:\n• اسم مندوب أو رقمه أو الـ ID ← بياناته\n• "غياب هب مدينتي النهارده"\n• "هب الشروق امبارح" ← استلام وتسليم وريت\n• "خصومات أحمد محمد"\n• "المقفولين في هب شبرا"\n• "أعلى الهبات" / "أقل الهبات"\n• اسم كونتراكتور ← عدد مناديبه في كل هب\n• جداول: "جدول هبات النهارده" ، "جدول مناديب هب مدينتي" ، "جدول خصومات هب الشروق" ، "جدول كونتراكتور Pyramids"\n• حسابات: "احسب 1250 × 3 + 500" ، "15% من 4800" ، "متوسط ريت هب مدينتي الشهر ده" ، "إجمالي COD امبارح"\n• الرولز: "الرولز" ، "مكافأة الجمعة كام؟" ، "مكافأة الفرز"\n• مقارنة: "قارن هب مدينتي وهب الشروق" ، "قارن الأسبوع ده باللي فات"\n• "كيرف حضور هب مدينتي" / "كيرف ريت هب الشروق" / "كيرف أحمد محمد" (ممكن تضيف: آخر أسبوع، أو من 1/12 لـ15/12)\nوممكن تكتب تاريخ زي 15/12';
 const SUG=['جدول هبات النهارده','غياب هب مدينتي النهارده','كيرف حضور هب مدينتي','قارن الأسبوع ده باللي فات','مساعدة'];
 $('cbSug').innerHTML='';SUG.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>ask(s);$('cbSug').appendChild(b)});
-async function ask(q){q=q.trim();if(!q)return;add(q,'u');$('cbI').value='';try{add(await answer(q),'b')}catch(e){add('حصل خطأ: '+(e.message||e),'b')}}
+async function ask(q){q=q.trim();if(!q)return;restore();const nm=q.match(/^(?:اسمي|انا اسمي|ناديني|my name is|call me)\s+(.{2,20})$/i);if(nm){add(q,'u');$('cbI').value='';MEM.name=nm[1].trim();saveMem();add(`اتشرفت يا ${MEM.name} 🙌 هفتكر اسمك المرة الجاية.`,'b');return}const _keep=!/^(مساعده|مساعدة|help|انا مين|تعرفني|فاكرني)/i.test(q);add(q,'u');$('cbI').value='';try{add(await answer(q),'b')}catch(e){add('حصل خطأ: '+(e.message||e),'b')};if(_keep){MEM.last=q;saveMem()}}
 $('cbF').onsubmit=e=>{e.preventDefault();ask($('cbI').value)};
 const btn=$('cbBtn'),pan=$('cb');
 function place(){const r=btn.getBoundingClientRect(),pw=pan.offsetWidth||380,ph=pan.offsetHeight||480,vw=innerWidth,vh=innerHeight,g=10;let x,y;
@@ -968,7 +971,7 @@ function place(){const r=btn.getBoundingClientRect(),pw=pan.offsetWidth||380,ph=
   if(x==null){x=r.left+r.width/2>vw/2?r.right-pw:r.left}x=Math.max(8,Math.min(x,vw-pw-8));
   Object.assign(pan.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
 
-function toggle(){$('cbTip').hidden=true;if(PIP){PIP.focus();return}const h=pan.hidden;pan.hidden=!h;if(h){place();if(!log.children.length)add('أهلاً، أنا بوصلة 🧭\nمساعدك الشخصي المخصص لفريق الـ Fleet في بوسطة، وموجود عشان أساعدك في شغلك اليومي وأوفرلك وقت.\nبوصلتك لأي معلومة عن المناديب والهبات والكونتراكتورز.\n\nاسألني بالعربي أو بالإنجليزي، وأنا أجيبلك:\n• بيانات أي مندوب وأداؤه\n• غياب الهبات والريت\n• جداول وكيرفات وحسابات\n• البونص والخصومات والرولز\n\nاسحبني لأي مكان، ولو عايزني أفضل معاك وانت شغال في برنامج تاني دوس ⧉ فوق.\nاكتب "مساعدة" عشان تشوف أمثلة.','b');$('cbI').focus()}}
+function toggle(){$('cbTip').hidden=true;if(PIP){PIP.focus();return}const h=pan.hidden;pan.hidden=!h;if(h){place();restore();if(!log.children.length){if(MEM.n>0)add(`أهلاً تاني يا ${nick()} 👋 بوصلة معاك.`+(MEM.last?`\nآخر مرة سألتني عن: "${MEM.last}"`:'')+'\nأقدر أساعدك في إيه النهارده؟','b');else add('أهلاً، أنا بوصلة 🧭\nمساعدك الشخصي المخصص لفريق الـ Fleet في بوسطة، وموجود عشان أساعدك في شغلك اليومي وأوفرلك وقت.\nبوصلتك لأي معلومة عن المناديب والهبات والكونتراكتورز.\n\nاسألني بالعربي أو بالإنجليزي، وأنا أجيبلك:\n• بيانات أي مندوب وأداؤه\n• غياب الهبات والريت\n• جداول وكيرفات وحسابات\n• البونص والخصومات والرولز\n\nاسحبني لأي مكان، ولو عايزني أفضل معاك وانت شغال في برنامج تاني دوس ⧉ فوق.\nاكتب "مساعدة" عشان تشوف أمثلة.','b')}MEM.n++;saveMem();;$('cbI').focus()}}
 function setPos(x,y){const w=btn.offsetWidth;x=Math.max(6,Math.min(x,innerWidth-w-6));y=Math.max(6,Math.min(y,innerHeight-w-6));Object.assign(btn.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
 
 let st=null;
@@ -979,6 +982,22 @@ btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDef
 addEventListener('resize',()=>{if(btn.hidden)return;const r=btn.getBoundingClientRect();setPos(r.left,r.top);if(!pan.hidden)place()});
 addEventListener('keydown',e=>{if(e.key==='Escape')pan.hidden=true});
 let PIP=null;
+const ME_=()=>{const w=document.getElementById('who');return (w&&w.textContent.trim())||'guest'};
+const KEY=()=>'cbMem:'+ME_();
+let MEM={h:[],n:0,last:null,name:null,fs:'m',w:null,ht:null};
+function loadMem(){try{MEM=Object.assign({h:[],n:0,last:null,name:null,fs:'m',w:null,ht:null},JSON.parse(localStorage.getItem(KEY())||'{}'))}catch(e){}}
+function saveMem(){try{MEM.h=MEM.h.slice(-60);localStorage.setItem(KEY(),JSON.stringify(MEM))}catch(e){}}
+const nick=()=>MEM.name||(ME_().split(/[._]/)[0].replace(/^\w/,c=>c.toUpperCase()));
+const FS=['s','m','l','xl'];function applyFs(){pan.classList.remove('fs-s','fs-l','fs-xl');if(MEM.fs!=='m')pan.classList.add('fs-'+MEM.fs)}
+function applySize(){if(MEM.w)pan.style.width=MEM.w+'px';if(MEM.ht)pan.style.height=MEM.ht+'px'}
+$('cbSm').onclick=()=>{MEM.fs=FS[Math.max(0,FS.indexOf(MEM.fs)-1)];applyFs();saveMem()};
+$('cbLg').onclick=()=>{MEM.fs=FS[Math.min(FS.length-1,FS.indexOf(MEM.fs)+1)];applyFs();saveMem()};
+$('cbClr').onclick=()=>{MEM.h=[];saveMem();log.innerHTML='';add(`اتمسحت المحادثة يا ${nick()} 👍 بس لسه فاكرك.`,'b')};
+new ResizeObserver(()=>{if(pan.hidden||PIP)return;const r=pan.getBoundingClientRect();if(r.width>0){MEM.w=Math.round(r.width);MEM.ht=Math.round(r.height);clearTimeout(window.__cbRs);window.__cbRs=setTimeout(saveMem,400)}}).observe(pan);
+let restored=false;
+function restore(){if(restored)return;restored=true;loadMem();applyFs();applySize();
+  for(const m of MEM.h)add(m.t,m.w,true)}
+
 let greeted=false;
 function greet(){if(greeted||PIP||!pan.hidden)return;greeted=true;let first=true;try{first=!localStorage.getItem('cbSeen');localStorage.setItem('cbSeen','1')}catch(e){}
   if(first){toggle();return}
