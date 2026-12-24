@@ -790,8 +790,9 @@ window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return B
 #cbBtn[hidden]{display:none}
 #cb{position:fixed;bottom:92px;right:24px;z-index:41;width:min(380px,calc(100vw - 24px));height:min(480px,calc(100vh - 100px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgb(0 0 0/.18);display:flex;flex-direction:column;overflow:hidden}
 #cb[hidden]{display:none}
+#cbTip{box-sizing:border-box;position:fixed;z-index:44;max-width:240px;background:#14213d;color:#fff;border:2px solid #fff;border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgb(0 0 0/.35);cursor:pointer;animation:cbIn .35s ease}#cbTip[hidden]{display:none}@keyframes cbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #cb header{background:#14213d;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px;font-weight:600}
-#cb header button{margin-inline-start:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
+#cb header button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
 #cbLog{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .cbm{max-width:94%;padding:8px 11px;border-radius:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .cbm.u{align-self:flex-end;background:#14213d;color:#fff}
@@ -803,13 +804,14 @@ window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return B
 #cb input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit;font-size:14px}
 #cb form button{height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
 </style>
-<button id="cbBtn" type="button" aria-label="افتح المساعد" title="اسحبني لأي مكان ، ودوس عشان تسأل" hidden><svg viewBox="1.5 0.5 21 23" width="30" height="30" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g stroke="#fff" stroke-width="4.4"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2Z"/><path d="M3.8 7.2 12 12.2l8.2-5"/><path d="M3.8 16.8 12 11.8l8.2 5"/></g><g stroke="#e30613" stroke-width="2.4"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2Z"/><path d="M3.8 7.2 12 12.2l8.2-5"/><path d="M3.8 16.8 12 11.8l8.2 5"/></g></svg></button>
-<div id="cb" hidden role="dialog" aria-label="Fleet assistant"><header><i class="ti ti-message-chatbot" aria-hidden="true"></i><span>مساعد Bosta Fleet</span><button type="button" id="cbX" aria-label="Close">×</button></header>
+<button id="cbBtn" type="button" aria-label="افتح بوصلة" title="أنا بوصلة 🧭 اسحبني لأي مكان ، ودوس عليا عشان تسأل" hidden><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+<div id="cbTip" hidden role="status"></div>
+<div id="cb" hidden role="dialog" aria-label="بوصلة"><header><span id="cbAv" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span style="display:flex;flex-direction:column;line-height:1.2"><b>بوصلة</b><small style="font-weight:400;opacity:.75;font-size:11px">مساعد فريق الـ Fleet</small></span><button type="button" id="cbPop" title="طلّعني في نافذة صغيرة فوق أي برنامج" aria-label="Pop out" style="margin-inline-start:auto;font-size:16px">⧉</button><button type="button" id="cbX" aria-label="Close" style="margin-inline-start:0">×</button></header>
 <div id="cbLog" aria-live="polite"></div><div id="cbSug"></div>
-<form id="cbF"><input id="cbI" autocomplete="off" placeholder="اسأل: غياب هب مدينتي النهارده"><button>إرسال</button></form></div>
+<form id="cbF"><input id="cbI" autocomplete="off" placeholder="اسأل بوصلة…"><button>إرسال</button></form></div>
 <script>
 (function(){with(window.__FD||{}){
-const $=id=>document.getElementById(id),log=$('cbLog');
+const _C={};const $=id=>_C[id]||(_C[id]=document.getElementById(id)),log=$('cbLog');['cb','cbBtn','cbF','cbI','cbLog','cbPop','cbSug','cbX','cbTip'].forEach($);
 const norm=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const AR={'مدينتي':'madinaty','الشروق':'shorouk','شروق':'shorouk','هليوبوليس':'heliopolis','مصر الجديده':'heliopolis','شبرا':'shobra','وسط البلد':'downtown','داون تاون':'downtown','شيراتون':'sheraton','التجمع':'new cairo','القاهره الجديده':'new cairo','المنصوره':'mansoura','طلخا':'talkha','مطروح':'matrouh','بلبيس':'belbeis','دكرنس':'dikernis','العجمي':'agamy','الشرقيه':'sharkia','العبور':'obour','الهرم':'haram','امبابه':'imbaba','القطاميه':'katamya','اكتوبر':'october','حدائق اكتوبر':'hadayk october','المعادي':'maadi','الزقازيق':'zagazig','اسكندريه':'alex','الاسكندريه':'alex','طنطا':'tanta'};
 function add(t,who){const d=document.createElement('div');d.className='cbm '+who;if(t&&typeof t==='object'){d.textContent=t.text||'';if(t.svg){const w=document.createElement('div');w.style.marginTop='6px';w.innerHTML=t.svg;d.appendChild(w)}if(t.html){const w=document.createElement('div');w.style.cssText='margin-top:6px;overflow:auto;max-height:300px';w.innerHTML=t.html;d.appendChild(w);if(t.tsv){const b=document.createElement('button');b.type='button';b.textContent='📋 نسخ الجدول';b.className='cbcp';b.onclick=()=>{try{navigator.clipboard.writeText(t.tsv);b.textContent='✓ اتنسخ'}catch(e){}};d.appendChild(b)}}}else d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
@@ -835,6 +837,8 @@ async function hubDay(h,d){const get=await dayAll(d);if(!get)return null;const s
 async function answer(q){const n=norm(q);
   if(!STARS.length)return 'الداتا لسه بتحمل، جرب كمان ثواني.';
   if(/^(مساعده|help|ازاي|بتعمل ايه)/.test(n))return HELP;
+  if(/^(انت مين|مين انت|اسمك|who are you|عرفني بنفسك|انت ايه)/.test(n))return 'أنا بوصلة 🧭 مساعد مخصص لفريق الـ Fleet في بوسطة. موجود عشان أساعدك: بدوّر في داتا الداش بورد وأرد عليك في ثواني.\n'+HELP;
+  if(/^(اهلا|هاي|hi|hello|السلام|صباح|مساء)/.test(n))return 'أهلاً بيك 👋 أنا بوصلة، مساعد فريق الـ Fleet. أقدر أساعدك في إيه؟';
   if(/^(احسب|calc)|^[\d٠-٩\s.,+\-*/×÷()%]+$|%\s*(من|of)/.test(n)){const c=calc(q);if(c)return c;if(/^(احسب|calc)/.test(n))return 'مش قادر أحسبها. اكتبها كده: احسب 1250 × 3 + 500';}
   if(/قارن|مقارنه|compare|\bvs\b/.test(n))return compare(q,n);
   if(/رولز|قاعده|القواعد|لايحه|rules|مكاف|حافز|بتتصرف|بيتصرف|جزاء/.test(n)&&!/جدول|مجموع|اجمالي|متوسط/.test(n)&&!findStars(q).length){const r=ruleQ(q,n);if(r)return r;if(/رولز|قاعده|القواعد|rules/.test(n))return 'ملقتش بند مطابق في الرولز. اكتب "الرولز" عشان تشوف كل البنود.'}
@@ -964,7 +968,7 @@ function place(){const r=btn.getBoundingClientRect(),pw=pan.offsetWidth||380,ph=
   if(x==null){x=r.left+r.width/2>vw/2?r.right-pw:r.left}x=Math.max(8,Math.min(x,vw-pw-8));
   Object.assign(pan.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
 
-function toggle(){const h=pan.hidden;pan.hidden=!h;if(h){place();if(!log.children.length)add('أهلاً 👋 اسألني عن أي مندوب أو هب أو الرولز.\nاكتب "مساعدة" عشان تشوف كل اللي أقدر أعمله.','b');$('cbI').focus()}}
+function toggle(){$('cbTip').hidden=true;if(PIP){PIP.focus();return}const h=pan.hidden;pan.hidden=!h;if(h){place();if(!log.children.length)add('أهلاً، أنا بوصلة 🧭\nمساعدك الشخصي المخصص لفريق الـ Fleet في بوسطة، وموجود عشان أساعدك في شغلك اليومي وأوفرلك وقت.\nبوصلتك لأي معلومة عن المناديب والهبات والكونتراكتورز.\n\nاسألني بالعربي أو بالإنجليزي، وأنا أجيبلك:\n• بيانات أي مندوب وأداؤه\n• غياب الهبات والريت\n• جداول وكيرفات وحسابات\n• البونص والخصومات والرولز\n\nاسحبني لأي مكان، ولو عايزني أفضل معاك وانت شغال في برنامج تاني دوس ⧉ فوق.\nاكتب "مساعدة" عشان تشوف أمثلة.','b');$('cbI').focus()}}
 function setPos(x,y){const w=btn.offsetWidth;x=Math.max(6,Math.min(x,innerWidth-w-6));y=Math.max(6,Math.min(y,innerHeight-w-6));Object.assign(btn.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
 
 let st=null;
@@ -974,8 +978,25 @@ btn.addEventListener('pointerup',e=>{if(!st)return;const m=st.moved;st=null;btn.
 btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
 addEventListener('resize',()=>{if(btn.hidden)return;const r=btn.getBoundingClientRect();setPos(r.left,r.top);if(!pan.hidden)place()});
 addEventListener('keydown',e=>{if(e.key==='Escape')pan.hidden=true});
-$('cbX').onclick=()=>$('cb').hidden=true;
-const show=()=>{const g=document.getElementById('gate');const ok=!(g&&!g.hidden)&&(()=>{const h=document.getElementById('home');return !!(h&&h.hidden)})();const was=btn.hidden;btn.hidden=!ok;if(!ok)pan.hidden=true;else if(was){let p=null;try{p=JSON.parse(localStorage.getItem('cbPos')||'null')}catch(e){}if(p)setPos(p.x*innerWidth,p.y*innerHeight);else btn.removeAttribute('style')}};setInterval(show,500);show();
+let PIP=null;
+let greeted=false;
+function greet(){if(greeted||PIP||!pan.hidden)return;greeted=true;let first=true;try{first=!localStorage.getItem('cbSeen');localStorage.setItem('cbSeen','1')}catch(e){}
+  if(first){toggle();return}
+  const t=$('cbTip');t.textContent='أهلاً، أنا بوصلة 🧭 مساعدك المخصص لفريق الـ Fleet. محتاج مساعدة؟ دوس عليا واسألني عن أي مندوب أو هب.';t.hidden=false;
+  const r=btn.getBoundingClientRect(),w=Math.min(240,innerWidth-16);const left=r.left+r.width/2>innerWidth/2?r.right-w:r.left;const top=r.top>90?r.top-t.offsetHeight-10:r.bottom+10;
+  Object.assign(t.style,{left:Math.max(8,Math.min(left,innerWidth-w-8))+'px',top:top+'px',width:w+'px'});t.onclick=()=>{t.hidden=true;toggle()};setTimeout(()=>t.hidden=true,8000)}
+const home=pan.parentNode,nextSib=pan.nextSibling;
+$('cbX').onclick=()=>{if(PIP){PIP.close();return}pan.hidden=true};
+$('cbPop').onclick=async()=>{if(PIP){PIP.close();return}
+  if(!('documentPictureInPicture' in window)){add('النافذة العايمة شغالة على كروم أو إيدج على الكمبيوتر بس. على الموبايل افتحني من الأيقونة.','b');return}
+  try{PIP=await documentPictureInPicture.requestWindow({width:390,height:560});
+    const d=PIP.document;d.title='بوصلة ، Bosta Fleet';[...document.styleSheets].forEach(ss=>{try{const st=d.createElement('style');st.textContent=[...ss.cssRules].map(r=>r.cssText).join('\n');d.head.appendChild(st)}catch(e){if(ss.href){const l=d.createElement('link');l.rel='stylesheet';l.href=ss.href;d.head.appendChild(l)}}});
+    for(const a of ['dir','lang','data-theme','data-mode'])if(document.documentElement.hasAttribute(a))d.documentElement.setAttribute(a,document.documentElement.getAttribute(a));
+    const fs=d.createElement('style');fs.textContent='html,body{margin:0;height:100%;background:var(--bg)}#cb{position:static!important;width:100%!important;height:100vh!important;border:0!important;border-radius:0!important;box-shadow:none!important;left:auto!important;top:auto!important}';d.head.appendChild(fs);
+    pan.hidden=false;d.body.appendChild(pan);$('cbPop').textContent='⤓';$('cbPop').title='رجّعني للداش بورد';btn.style.opacity='.5';
+    PIP.addEventListener('pagehide',()=>{home.insertBefore(pan,nextSib);PIP=null;$('cbPop').textContent='⧉';$('cbPop').title='طلّعني في نافذة صغيرة فوق أي برنامج';btn.style.opacity='';pan.hidden=true});
+    setTimeout(()=>{const i=d.getElementById('cbI');i&&i.focus()},50)}catch(e){add('مقدرتش أفتح النافذة: '+(e.message||e),'b')}};
+const show=()=>{const g=document.getElementById('gate');const ok=!(g&&!g.hidden)&&(()=>{const h=document.getElementById('home');return !!(h&&h.hidden)})();const was=btn.hidden;btn.hidden=!ok;if(ok&&was)setTimeout(greet,700);if(!ok)$('cbTip').hidden=true;if(!ok&&!PIP)pan.hidden=true;else if(was){let p=null;try{p=JSON.parse(localStorage.getItem('cbPos')||'null')}catch(e){}if(p)setPos(p.x*innerWidth,p.y*innerHeight);else btn.removeAttribute('style')}};setInterval(show,500);show();
 }})();
 </script>
 
