@@ -353,7 +353,16 @@ const fbReady=new Promise(res=>{window.__fbRes=res});
   firebase.initializeApp(cfg);const auth=firebase.auth(),fs=firebase.firestore();
   const wrap={doc:p=>{const r=fs.doc(p);return{get:async()=>{const s=await r.get();const d=s.exists?s.data():null;return{exists:!!d,data:()=>d&&d.j?JSON.parse(d.j):d}},set:async v=>{const j=JSON.stringify(v);if(j.length>900000)throw new Error('This is too large');await r.set({j,at:new Date().toISOString(),by:ME})}}},
     collection:c=>({get:async()=>{const q=await fs.collection(c).get();return{docs:q.docs.map(d=>({data:()=>{const x=d.data();return x.j?JSON.parse(x.j):x}}))}}})};
-  $('gbtn').onclick=async()=>{$('gerr').textContent='';try{const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({hd:window.ALLOWED_DOMAIN,prompt:'select_account'});await auth.signInWithPopup(pr)}catch(e){$('gerr').textContent=e.message||e}};
+  auth.getRedirectResult().catch(e=>{$('gerr').textContent=e.message||e});
+  let busy=false;
+  $('gbtn').onclick=async()=>{if(busy)return;busy=true;$('gbtn').disabled=true;$('gerr').textContent='';
+    const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({hd:window.ALLOWED_DOMAIN,prompt:'select_account'});
+    try{await auth.signInWithPopup(pr)}
+    catch(e){const c=e.code||'';
+      if(/cancelled-popup-request|popup-closed-by-user/.test(c)){}
+      else if(/popup-blocked|operation-not-supported/.test(c)){try{await auth.signInWithRedirect(pr);return}catch(e2){$('gerr').textContent=e2.message||e2}}
+      else $('gerr').textContent=e.message||e}
+    busy=false;$('gbtn').disabled=false};
   $('logout').onclick=()=>auth.signOut().then(()=>location.reload());
   auth.onAuthStateChanged(u=>{
     if(!u){$('gate').hidden=false;return}
