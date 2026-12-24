@@ -784,5 +784,199 @@ applyLang();load().then(()=>{if(HCUR)hrender()});
 {const v=location.hash.slice(1);go(['ov','hub','con','star'].includes(v)?v:null)}
 }
 </script>
+<style>
+#cbBtn{position:fixed;bottom:24px;right:24px;z-index:45;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:#14213d;box-shadow:0 6px 20px rgb(0 0 0/.35);cursor:grab;display:grid;place-items:center;touch-action:none;user-select:none;padding:0;transition:transform .15s}#cbBtn:active{cursor:grabbing}#cbBtn.drag{transform:scale(1.08);transition:none}
+#cbBtn[hidden]{display:none}
+#cb{position:fixed;bottom:92px;right:24px;z-index:41;width:min(380px,calc(100vw - 24px));height:min(480px,calc(100vh - 100px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgb(0 0 0/.18);display:flex;flex-direction:column;overflow:hidden}
+#cb[hidden]{display:none}
+#cb header{background:#14213d;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px;font-weight:600}
+#cb header button{margin-inline-start:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
+#cbLog{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.cbm{max-width:94%;padding:8px 11px;border-radius:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.cbm.u{align-self:flex-end;background:#14213d;color:#fff}
+.cbm.b{align-self:flex-start;background:var(--brandbg);color:var(--ink,inherit)}
+#cbSug{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
+#cbSug button{font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;cursor:pointer;color:inherit}
+#cb table{border-collapse:collapse;font-size:12px;width:100%;white-space:nowrap}#cb th,#cb td{border:1px solid var(--line);padding:3px 6px;text-align:start}#cb th{background:#14213d;color:#fff;position:sticky;top:0}.cbcp{margin-top:6px;font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 10px;cursor:pointer;color:inherit}
+#cb form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+#cb input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:inherit;font-size:14px}
+#cb form button{height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
+</style>
+<button id="cbBtn" type="button" aria-label="افتح المساعد" title="اسحبني لأي مكان ، ودوس عشان تسأل" hidden><svg viewBox="1.5 0.5 21 23" width="30" height="30" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g stroke="#fff" stroke-width="4.4"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2Z"/><path d="M3.8 7.2 12 12.2l8.2-5"/><path d="M3.8 16.8 12 11.8l8.2 5"/></g><g stroke="#e30613" stroke-width="2.4"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2Z"/><path d="M3.8 7.2 12 12.2l8.2-5"/><path d="M3.8 16.8 12 11.8l8.2 5"/></g></svg></button>
+<div id="cb" hidden role="dialog" aria-label="Fleet assistant"><header><i class="ti ti-message-chatbot" aria-hidden="true"></i><span>مساعد Bosta Fleet</span><button type="button" id="cbX" aria-label="Close">×</button></header>
+<div id="cbLog" aria-live="polite"></div><div id="cbSug"></div>
+<form id="cbF"><input id="cbI" autocomplete="off" placeholder="اسأل: غياب هب مدينتي النهارده"><button>إرسال</button></form></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id),log=$('cbLog');
+const norm=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+const AR={'مدينتي':'madinaty','الشروق':'shorouk','شروق':'shorouk','هليوبوليس':'heliopolis','مصر الجديده':'heliopolis','شبرا':'shobra','وسط البلد':'downtown','داون تاون':'downtown','شيراتون':'sheraton','التجمع':'new cairo','القاهره الجديده':'new cairo','المنصوره':'mansoura','طلخا':'talkha','مطروح':'matrouh','بلبيس':'belbeis','دكرنس':'dikernis','العجمي':'agamy','الشرقيه':'sharkia','العبور':'obour','الهرم':'haram','امبابه':'imbaba','القطاميه':'katamya','اكتوبر':'october','حدائق اكتوبر':'hadayk october','المعادي':'maadi','الزقازيق':'zagazig','اسكندريه':'alex','الاسكندريه':'alex','طنطا':'tanta'};
+function add(t,who){const d=document.createElement('div');d.className='cbm '+who;if(t&&typeof t==='object'){d.textContent=t.text||'';if(t.svg){const w=document.createElement('div');w.style.marginTop='6px';w.innerHTML=t.svg;d.appendChild(w)}if(t.html){const w=document.createElement('div');w.style.cssText='margin-top:6px;overflow:auto;max-height:300px';w.innerHTML=t.html;d.appendChild(w);if(t.tsv){const b=document.createElement('button');b.type='button';b.textContent='📋 نسخ الجدول';b.className='cbcp';b.onclick=()=>{try{navigator.clipboard.writeText(t.tsv);b.textContent='✓ اتنسخ'}catch(e){}};d.appendChild(b)}}}else d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
+const allHubs=()=>[...new Set(STARS.map(r=>r[2]).filter(Boolean))];
+function findHub(q){let n=norm(q);for(const[a,e]of Object.entries(AR).sort((x,y)=>y[0].length-x[0].length))if(n.includes(norm(a))){n+=' '+e;break}
+  let best=null,bs=0;for(const h of allHubs()){const hn=norm(h).replace(/\bhub\b/,'').trim();const words=hn.split(/[\s-]+/).filter(w=>w.length>2);const sc=words.filter(w=>n.includes(w)).length/Math.max(1,words.length);if(sc>bs||(sc===bs&&sc>0&&h.length<(best||'').length)){bs=sc;best=h}}
+  return bs>=0.5?best:null}
+function findCon(q){const n=norm(q);const cs=[...new Set(STARS.map(r=>r[9]).filter(Boolean))];return cs.find(c=>{const cn=norm(c);return cn.length>2&&(n.includes(cn)||n.split(' ').some(w=>w.length>3&&cn.startsWith(w)))})||null}
+function findStars(q){const n=norm(q);const ph=(q.match(/0?1[0125]\d{8}/)||[])[0];if(ph){const p=ph.slice(-10);return STARS.filter(r=>String(r[3]||'').replace(/\D/g,'').endsWith(p))}
+  const id=STARS.find(r=>r[0]&&q.includes(r[0]));if(id)return[id];
+  const words=n.replace(/[^\w\u0600-\u06FF\s-]/g,' ').split(' ').filter(w=>w.length>2&&!STOP.has(w));if(!words.length)return[];
+  const sc=STARS.map(r=>{const nm=norm(r[1]);return[r,words.filter(w=>nm.includes(w)).length]}).filter(x=>x[1]>0);const mx=Math.max(0,...sc.map(x=>x[1]));return mx>=Math.min(2,words.length)?sc.filter(x=>x[1]===mx).map(x=>x[0]):[]}
+const STOP=new Set(['جدول','table','احسب','قارن','مقارنه','متوسط','مجموع','اجمالي','cod','استلام','total','average','كيرف','كيرفات','حضور','curve','chart','رسم','جراف','منحني','اسبوع','اخر','week','graph','مين','ايه','كام','عدد','غياب','غايب','الغايبين','غايبين','النهارده','امبارح','هب','الهب','فرع','مندوب','المندوب','بيانات','خصومات','خصم','بونص','مكافات','الشهر','ده','دا','في','من','على','علي','ريت','نسبه','تسليم','اعلى','اقل','افضل','اسوا','مقفول','مقفولين','بلوك','بلوكد','رقم','موبايل','today','yesterday','hub','star','absent','rate','top','worst','best','blocked','deductions','bonus','info','phone','the','for','in','of','who','is','are','how','many','contractor','كونتراكتور','مقاول','مناديب','عرض','اظهر','قولي','عايز','اعرف','تفاصيل','يوم','بتاع','بتاعه','حاله','حالة']);
+function lastDate(){return Object.keys(META.days||{}).sort().pop()}
+function pickDate(q){const n=norm(q);const days=Object.keys(META.days||{}).sort();let m=q.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=q.match(/\b(\d{1,2})\s*[\/.]\s*(\d{1,2})\b/);if(m){const y=(lastDate()||ymd(new Date())).slice(0,4);return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+  if(/امبارح|yesterday/.test(n)){const t=new Date();t.setDate(t.getDate()-1);return ymd(t)}
+  if(/النهارده|today|انهارده/.test(n)){const t=ymd(new Date());return META.days[t]?t:lastDate()}return lastDate()}
+const isFri=d=>pd(d).getDay()===5;
+const fmt=x=>Number(x||0).toLocaleString('en');
+async function hubDay(h,d){const get=await dayAll(d);if(!get)return null;const st=STARS.filter(r=>r[2]===h);let rec=0,ok=0,cod=0,work=0;const abs=[];
+  for(const r of st){const x=get(r[0]);if(x&&(+x[2]||0)>0){work++;rec+=+x[2]||0;ok+=+x[3]||0;cod+=+x[5]||0}else if(/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true)abs.push(r)}return{st,rec,ok,cod,work,abs}}
+async function answer(q){const n=norm(q);
+  if(!STARS.length)return 'الداتا لسه بتحمل، جرب كمان ثواني.';
+  if(/^(مساعده|help|ازاي|بتعمل ايه)/.test(n))return HELP;
+  if(/^(احسب|calc)|^[\d٠-٩\s.,+\-*/×÷()%]+$|%\s*(من|of)/.test(n)){const c=calc(q);if(c)return c;if(/^(احسب|calc)/.test(n))return 'مش قادر أحسبها. اكتبها كده: احسب 1250 × 3 + 500';}
+  if(/قارن|مقارنه|compare|\bvs\b/.test(n))return compare(q,n);
+  if(/رولز|قاعده|القواعد|لايحه|rules|مكاف|حافز|بتتصرف|بيتصرف|جزاء/.test(n)&&!/جدول|مجموع|اجمالي|متوسط/.test(n)&&!findStars(q).length){const r=ruleQ(q,n);if(r)return r;if(/رولز|قاعده|القواعد|rules/.test(n))return 'ملقتش بند مطابق في الرولز. اكتب "الرولز" عشان تشوف كل البنود.'}
+  const d=pickDate(q),hub=findHub(q);
+  if(/جدول|table/.test(n))return table(q,n,hub,d);
+  if(/متوسط|مجموع|اجمالي|average|total|sum/.test(n))return aggQ(q,n,hub);
+  if(/اعلي|اقل|افضل|اسوا|top|worst|best|ترتيب/.test(n)&&/هب|hub|فروع|هبات/.test(n)){const get=await dayAll(d);if(!get)return `مفيش داتا ليوم ${d}.`;
+    const H=new Map();for(const r of STARS){const x=get(r[0]);if(!x||!r[2])continue;const o=H.get(r[2])||{rec:0,ok:0};o.rec+=+x[2]||0;o.ok+=+x[3]||0;H.set(r[2],o)}
+    const arr=[...H].filter(([,o])=>o.rec>=50).map(([h,o])=>[h,o.ok/o.rec*100]).sort((a,b)=>b[1]-a[1]);const low=/اقل|اسوا|worst/.test(n);const list=(low?arr.slice(-5).reverse():arr.slice(0,5));
+    return `${low?'أقل':'أعلى'} 5 هبات في ريت التسليم يوم ${d}:\n`+list.map(([h,r],i)=>`${i+1}. ${h}: ${r.toFixed(1)}%`).join('\n')}
+  if(/مقفول|بلوك|blocked|deactiv/.test(n)){const pool=STARS.filter(r=>!(/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true)&&(!hub||r[2]===hub));
+    if(!pool.length)return hub?`مفيش مناديب مقفولين في ${hub}.`:'مفيش مناديب مقفولين.';return `المناديب المقفولين${hub?' في '+hub:''}: ${pool.length}\n`+pool.slice(0,25).map(r=>`• ${r[1]}${r[5]?' ، السبب: '+r[5]:''}`).join('\n')+(pool.length>25?`\n… و${pool.length-25} كمان`:'')}
+  if(/غياب|غايب|absent/.test(n)){if(!hub)return 'قولي اسم الهب. مثال: غياب هب مدينتي النهارده';if(isFri(d))return `${d} يوم جمعة (إجازة).`;const o=await hubDay(hub,d);if(!o)return `مفيش داتا ليوم ${d} لسه.`;
+    return `غياب ${hub} يوم ${d}: ${o.abs.length} من ${o.abs.length+o.work}\n`+o.abs.slice(0,30).map(r=>`• ${r[1]} ، ${r[3]||''}`).join('\n')+(o.abs.length>30?`\n… و${o.abs.length-30} كمان`:'')}
+  const stars=findStars(q);
+  if(/كيرف|كيرفات|curve|chart|منحني|رسم|جراف|graph/.test(n))return curve(q,n,hub,stars);
+  if(/خصم|خصومات|بونص|مكاف|deduct|bonus/.test(n)){if(!stars.length)return 'مش لاقي المندوب. اكتب اسمه أو رقمه أو الـ ID.';if(stars.length>1)return 'لقيت أكتر من مندوب:\n'+stars.slice(0,8).map(r=>`• ${r[1]} ، ${r[3]||''}`).join('\n')+'\nاكتب الاسم كامل أو الرقم.';
+    const s=stars[0],mon=(d||ymd(new Date())).slice(0,7);const rows=BD.filter(b=>b[0]===s[0]&&String(b[1]).startsWith(mon));if(!rows.length)return `${s[1]}: مفيش بونص أو خصومات في ${mon}.`;
+    let bon=0,ded=0,pen=0;rows.forEach(b=>{const a=Math.abs(+b[3]||0);if(!isAp(b[5])){if(isPend(b[5]))pen++;return}/bonus|مكاف/i.test(b[2])?bon+=a:ded+=a});
+    return `${s[1]} ، شهر ${mon}:\nبونص (Approved): ${fmt(bon)} ج\nخصومات (Approved): ${fmt(ded)} ج\nمعلق (Pending): ${pen}\n\n`+rows.slice(0,10).map(b=>`• ${b[1]} ، ${b[2]} ${fmt(b[3])} ، ${b[4]||''} (${b[5]||''})`).join('\n')}
+  if(stars.length===1&&!(hub&&/هب|hub/.test(n))){const s=stars[0];const act=/^(true|1|active|yes)$/i.test(String(s[4]))||s[4]===true;let t=`👤 ${s[1]}\nالهب: ${s[2]||'-'}\nالكونتراكتور: ${s[9]||'-'}\nالموبايل: ${s[3]||'-'}\nالحساب: ${act?'شغال':'مقفول'}${!act&&s[5]?' ، '+s[5]:''}\nالمحفظة: ${fmt(s[6])} ج\nآخر يوم شغل: ${s[10]||'-'}`;
+    const get=d&&await dayAll(d);if(get){const x=get(s[0]);t+=x?`\n\nيوم ${d}: استلم ${x[2]} ، سلم ${x[3]} ، أول خروج ${x[1]||'-'} ، COD ${fmt(x[5])}`:`\n\nيوم ${d}: ${isFri(d)?'إجازة (جمعة)':'مفيش شغل'}`}return t}
+  if(stars.length>1&&!hub)return 'لقيت أكتر من مندوب:\n'+stars.slice(0,10).map(r=>`• ${r[1]} ، ${r[2]} ، ${r[3]||''}`).join('\n')+'\nاكتب الاسم كامل أو الرقم.';
+  if(hub){const o=await hubDay(hub,d);const tot=STARS.filter(r=>r[2]===hub);const act=tot.filter(r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true).length;
+    let t=`🏢 ${hub}\nعدد المناديب: ${tot.length} (شغال ${act})`;if(o)t+=`\n\nيوم ${d}:\nاشتغل: ${o.work}\nغايب: ${isFri(d)?'جمعة':o.abs.length}\nاستلام: ${fmt(o.rec)}\nتسليم: ${fmt(o.ok)}\nالريت: ${o.rec?(o.ok/o.rec*100).toFixed(1)+'%':'-'}\nCOD: ${fmt(o.cod)} ج`;const tg=TGT.get(hub);if(tg)t+=`\nالتارجت: ${tg}`;return t}
+  const con=findCon(q);if(con){const st=STARS.filter(r=>r[9]===con);const H={};st.forEach(r=>H[r[2]]=(H[r[2]]||0)+1);return `💼 ${con}: ${st.length} مندوب\n`+Object.entries(H).sort((a,b)=>b[1]-a[1]).map(([h,c])=>`• ${h}: ${c}`).join('\n')}
+  return 'مش فاهم السؤال 🙏\n'+HELP}
+
+function rangeFor(q){const n=norm(q);const days=Object.keys(META.days||{}).sort();if(!days.length)return[];const last=days[days.length-1];
+  const ms=[...q.matchAll(/(\d{1,2})\s*[\/.]\s*(\d{1,2})/g)].map(m=>last.slice(0,4)+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'));
+  let a,b;if(ms.length<2&&!/اسبوع|week|شهر|month/.test(n)&&(ms.length===1||/امبارح|yesterday|النهارده|today|انهارده/.test(n))){const d=pickDate(q);return META.days[d]?[d]:[]}
+  if(ms.length>=2){[a,b]=ms.sort()}else if(/اسبوع|week/.test(n)){const t=pd(last);t.setDate(t.getDate()-6);a=ymd(t);b=last}else if(/شهر|month/.test(n)&&ms.length===0){a=last.slice(0,8)+'01';b=last}else{a=last.slice(0,8)+'01';b=last}
+  return days.filter(d=>d>=a&&d<=b&&!isFri(d))}
+function svgChart(labels,series,unit){const W=330,H=170,L=34,R=8,T=10,B=26,iw=W-L-R,ih=H-T-B;const vals=series.flatMap(s=>s.v).filter(v=>v!=null);if(!vals.length)return'';
+  let mx=Math.max(...vals),mn=Math.min(0,...vals);if(unit==='%'){mn=Math.max(0,Math.floor(Math.min(...vals)/10)*10-10);mx=100}if(mx===mn)mx=mn+1;
+  const x=i=>L+(labels.length<2?iw/2:i*iw/(labels.length-1)),y=v=>T+ih-(v-mn)/(mx-mn)*ih;let g='';
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-4}" y="${yy+3}" font-size="9" text-anchor="end" fill="currentColor" fill-opacity=".6">${Math.round(v)}${unit==='%'?'%':''}</text>`}
+  const step=Math.ceil(labels.length/6);labels.forEach((l,i)=>{if(i%step===0||i===labels.length-1)g+=`<text x="${x(i)}" y="${H-8}" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".6">${l.slice(8)}/${+l.slice(5,7)}</text>`});
+  const C=['#e30613','#14213d','#2a9d8f'];series.forEach((s,si)=>{const pts=s.v.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean);if(!pts.length)return;
+    g+=`<polyline fill="none" stroke="${C[si]}" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="${C[si]}"/>`).join('')});
+  const leg=series.length>1?`<div style="display:flex;gap:12px;font-size:12px;margin-top:4px">${series.map((s,i)=>`<span><span style="display:inline-block;width:10px;height:3px;background:${C[i]};vertical-align:middle;margin-inline-end:4px"></span>${s.n}</span>`).join('')}</div>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="chart" style="background:var(--card);border-radius:8px;color:inherit">${g}</svg>${leg}`}
+async function curve(q,n,hub,stars){const ds=rangeFor(q);if(!ds.length)return 'مفيش داتا للفترة دي.';const per=`من ${ds[0]} لـ ${ds[ds.length-1]}`;
+  if(!hub&&stars.length===1){const s=stars[0],rec=[],ok=[];for(const d of ds){const g=await dayAll(d);const x=g&&g(s[0]);rec.push(x?+x[2]||0:0);ok.push(x?+x[3]||0:0)}
+    const tr=rec.reduce((a,b)=>a+b,0),to=ok.reduce((a,b)=>a+b,0);return{text:`📈 ${s[1]}\n${per}\nإجمالي استلام ${fmt(tr)} ، تسليم ${fmt(to)} ، ريت ${tr?(to/tr*100).toFixed(1)+'%':'-'}\nأيام شغل ${rec.filter(v=>v>0).length} من ${ds.length}`,svg:svgChart(ds,[{n:'استلام',v:rec},{n:'تسليم',v:ok}])}}
+  if(!hub)return stars.length>1?'لقيت أكتر من مندوب، اكتب الاسم كامل أو الرقم.':'قولي الهب أو المندوب. مثال: كيرف حضور هب مدينتي';
+  const att=[],rate=[],rec=[],ok=[];for(const d of ds){const o=await hubDay(hub,d);if(!o){att.push(null);rate.push(null);rec.push(null);ok.push(null);continue}
+    const tot=o.work+o.abs.length;att.push(tot?o.work/tot*100:null);rate.push(o.rec?o.ok/o.rec*100:null);rec.push(o.rec);ok.push(o.ok)}
+  const avg=a=>{const v=a.filter(x=>x!=null);return v.length?(v.reduce((p,c)=>p+c,0)/v.length).toFixed(1):'-'};
+  if(/حضور|غياب|attend/.test(n))return{text:`📈 حضور ${hub}\n${per}\nمتوسط الحضور ${avg(att)}%`,svg:svgChart(ds,[{n:'حضور',v:att}],'%')};
+  if(/ريت|rate|نسبه/.test(n))return{text:`📈 ريت تسليم ${hub}\n${per}\nمتوسط الريت ${avg(rate)}%`,svg:svgChart(ds,[{n:'ريت',v:rate}],'%')};
+  return{text:`📈 استلام وتسليم ${hub}\n${per}\nإجمالي استلام ${fmt(rec.reduce((a,b)=>a+(b||0),0))} ، تسليم ${fmt(ok.reduce((a,b)=>a+(b||0),0))}`,svg:svgChart(ds,[{n:'استلام',v:rec},{n:'تسليم',v:ok}])}}
+
+function tbl(head,rows){const e=x=>String(x??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  return{html:`<table><thead><tr>${head.map(h=>`<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`,tsv:[head,...rows].map(r=>r.join('\t')).join('\n')}}
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'-';
+async function hubsAgg(ds){const H=new Map();for(const d of ds){const g=await dayAll(d);if(!g)continue;for(const r of STARS){if(!r[2])continue;const o=H.get(r[2])||{rec:0,ok:0,cod:0,wd:new Set(),days:0};const x=g(r[0]);if(x&&(+x[2]||0)>0){o.rec+=+x[2]||0;o.ok+=+x[3]||0;o.cod+=+x[5]||0;o.wd.add(r[0]+d)}H.set(r[2],o)}}return H}
+const isAct=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
+async function table(q,n,hub,d){
+  if(/خصم|خصومات|بونص|deduct|bonus/.test(n)){const mon=(d||ymd(new Date())).slice(0,7);const pool=STARS.filter(r=>!hub||r[2]===hub);const ids=new Map(pool.map(r=>[r[0],r]));const A=new Map();
+    for(const b of BD){if(!ids.has(b[0])||!String(b[1]).startsWith(mon))continue;const o=A.get(b[0])||{b:0,dd:0,p:0};const a=Math.abs(+b[3]||0);if(isAp(b[5]))/bonus|مكاف/i.test(b[2])?o.b+=a:o.dd+=a;else if(isPend(b[5]))o.p++;A.set(b[0],o)}
+    const rows=[...A].map(([id,o])=>[ids.get(id)[1],ids.get(id)[2],o.b,o.dd,o.p]).sort((a,b)=>b[3]-a[3]);if(!rows.length)return `مفيش بونص أو خصومات${hub?' في '+hub:''} في ${mon}.`;
+    return{text:`📋 بونص وخصومات${hub?' '+hub:''} ، ${mon} (${rows.length} مندوب)`,...tbl(['المندوب','الهب','بونص','خصومات','معلق'],rows)}}
+  const con=!hub&&findCon(q);
+  if(hub&&/مناديب|مندوب|stars/.test(n)){if(!d)return 'مفيش داتا.';const g=await dayAll(d);if(!g)return `مفيش داتا ليوم ${d}.`;
+    const rows=STARS.filter(r=>r[2]===hub).map(r=>{const x=g(r[0]);return[r[1],r[3]||'',x?x[1]||'':'',x?+x[2]||0:0,x?+x[3]||0:0,x?pct(+x[3]||0,+x[2]||0):(isAct(r)?(isFri(d)?'جمعة':'غايب'):'مقفول')]}).sort((a,b)=>b[3]-a[3]);
+    return{text:`📋 مناديب ${hub} ، يوم ${d}`,...tbl(['المندوب','الموبايل','أول خروج','استلام','تسليم','الريت'],rows)}}
+  const ds=/اسبوع|شهر|من\s*\d/.test(n)?rangeFor(q):[d];if(!ds[0])return 'مفيش داتا.';const per=ds.length>1?`من ${ds[0]} لـ ${ds[ds.length-1]}`:`يوم ${ds[0]}`;
+  const H=await hubsAgg(ds);
+  if(con){const st=STARS.filter(r=>r[9]===con);const by={};st.forEach(r=>{(by[r[2]]=by[r[2]]||[]).push(r)});const rows=Object.entries(by).map(([h,arr])=>{let rec=0,ok=0,w=0;const ids=new Set(arr.map(r=>r[0]));for(const d2 of ds){}
+      return[h,arr.length,arr.filter(isAct).length]}).sort((a,b)=>b[1]-a[1]);
+    const g=await dayAll(ds[ds.length-1]);rows.forEach(r=>{let rec=0,ok=0,w=0;for(const s2 of by[r[0]]){const x=g&&g(s2[0]);if(x&&(+x[2]||0)>0){w++;rec+=+x[2]||0;ok+=+x[3]||0}}r.push(w,rec,ok,pct(ok,rec))});
+    return{text:`📋 ${con} ، يوم ${ds[ds.length-1]}`,...tbl(['الهب','المناديب','شغال','اشتغل','استلام','تسليم','الريت'],rows)}}
+  const rows=[...H].map(([h,o])=>{const tot=STARS.filter(r=>r[2]===h);const w=ds.length===1?o.wd.size:+(o.wd.size/ds.length).toFixed(1);return[h,tot.length,w,o.rec,o.ok,pct(o.ok,o.rec),Math.round(o.cod),TGT.get(h)||'']}).filter(r=>r[3]>0).sort((a,b)=>(parseFloat(b[5])||0)-(parseFloat(a[5])||0));
+  if(!rows.length)return `مفيش داتا ${per}.`;return{text:`📋 الهبات ، ${per}${ds.length>1?' (اشتغل = متوسط يومي)':''}`,...tbl(['الهب','المناديب','اشتغل','استلام','تسليم','الريت','COD','التارجت'],rows)}}
+function calc(q){let e=q.replace(/احسب|calc|كام|=|\?|؟/gi,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/×|x(?=\s*\d)/gi,'*').replace(/÷/g,'/').replace(/,/g,'').trim();
+  const m=e.match(/^([\d.]+)\s*%\s*(?:من|of)\s*([\d.]+)$/i);if(m)return `${m[1]}% من ${fmt(m[2])} = ${fmt(+(m[1]*m[2]/100).toFixed(2))}`;
+  e=e.replace(/([\d.]+)\s*%/g,'($1/100)');if(!/^[\d.\s+\-*/()]+$/.test(e)||!/\d/.test(e))return null;try{const v=Function('"use strict";return('+e+')')();if(!isFinite(v))return null;return `${q.replace(/احسب|calc/gi,'').trim()} = ${fmt(+v.toFixed(4))}`}catch(_){return null}}
+async function aggQ(q,n,hub){const ds=rangeFor(q);if(!ds.length)return `مفيش داتا للفترة دي. آخر يوم فيه داتا: ${lastDate()||'-'}`;const per=`من ${ds[0]} لـ ${ds[ds.length-1]}`;const pool=STARS.filter(r=>!hub||r[2]===hub);const where=hub?' '+hub:' (كل الهبات)';
+  if(/خصم|خصومات|بونص/.test(n)){const ids=new Set(pool.map(r=>r[0]));let b=0,dd=0;BD.forEach(x=>{if(!ids.has(x[0])||String(x[1])<ds[0]||String(x[1]).slice(0,10)>ds[ds.length-1]||!isAp(x[5]))return;const a=Math.abs(+x[3]||0);/bonus|مكاف/i.test(x[2])?b+=a:dd+=a});return `🧮 Approved${where} ، ${per}:\nبونص ${fmt(b)} ج\nخصومات ${fmt(dd)} ج`}
+  let rec=0,ok=0,cod=0;const dr=[];for(const d of ds){const g=await dayAll(d);if(!g)continue;let r1=0,o1=0;for(const r of pool){const x=g(r[0]);if(x){r1+=+x[2]||0;o1+=+x[3]||0;cod+=+x[5]||0}}rec+=r1;ok+=o1;if(r1)dr.push(o1/r1*100)}
+  const avgD=dr.length?(dr.reduce((a,b)=>a+b,0)/dr.length).toFixed(1)+'%':'-';
+  return `🧮${where} ، ${per} (${ds.length} يوم):\nإجمالي استلام ${fmt(rec)} ، متوسط يومي ${fmt(Math.round(rec/ds.length))}\nإجمالي تسليم ${fmt(ok)} ، متوسط يومي ${fmt(Math.round(ok/ds.length))}\nريت الفترة ${pct(ok,rec)} ، متوسط الريت اليومي ${avgD}\nإجمالي COD ${fmt(Math.round(cod))} ج`}
+function hubsIn(q){let n=norm(q);const found=[];const parts=n.split(/\s+(?:و|vs|مع|ب)\s*|\s+و(?=\S)/);for(const p of parts){const h=findHub(p);if(h&&!found.includes(h))found.push(h)}return found}
+async function compare(q,n){const H=hubsIn(q);const sum=async(pool,ds)=>{let rec=0,ok=0,cod=0,w=0;for(const d of ds){const g=await dayAll(d);if(!g)continue;for(const r of pool){const x=g(r[0]);if(x&&(+x[2]||0)>0){w++;rec+=+x[2]||0;ok+=+x[3]||0;cod+=+x[5]||0}}}return{rec,ok,cod,w:ds.length?w/ds.length:0}};
+  const diff=(a,b)=>{const d=b-a;return `${d>=0?'+':''}${fmt(Math.round(d*10)/10)}${a?` (${d>=0?'+':''}${(d/a*100).toFixed(1)}%)`:''}`};
+  if(/اسبوع|week/.test(n)){const days=Object.keys(META.days||{}).sort().filter(d=>!isFri(d));const last=days[days.length-1];if(!last)return 'مفيش داتا.';const t=pd(last);const a1=new Date(t);a1.setDate(t.getDate()-6);const b0=new Date(t);b0.setDate(t.getDate()-7);const a0=new Date(t);a0.setDate(t.getDate()-13);
+    const cur=days.filter(d=>d>=ymd(a1)&&d<=last),prev=days.filter(d=>d>=ymd(a0)&&d<=ymd(b0));const pool=STARS.filter(r=>!H[0]||r[2]===H[0]);const A=await sum(pool,prev),B=await sum(pool,cur);
+    return `⚖️ ${H[0]||'كل الهبات'}: الأسبوع ده (${cur[0]}←${last}) مقارنة باللي فات\nاستلام: ${fmt(A.rec)} ← ${fmt(B.rec)} ، ${diff(A.rec,B.rec)}\nتسليم: ${fmt(A.ok)} ← ${fmt(B.ok)} ، ${diff(A.ok,B.ok)}\nالريت: ${pct(A.ok,A.rec)} ← ${pct(B.ok,B.rec)}\nمتوسط اللي اشتغلوا يومياً: ${A.w.toFixed(1)} ← ${B.w.toFixed(1)}\nCOD: ${fmt(Math.round(A.cod))} ← ${fmt(Math.round(B.cod))}`}
+  if(H.length<2)return 'اكتب هبين للمقارنة. مثال: قارن هب مدينتي وهب الشروق\nأو: قارن الأسبوع ده باللي فات';
+  const ds=/اسبوع|شهر|من\s*\d/.test(n)?rangeFor(q):[pickDate(q)];const R=[];for(const h of H.slice(0,4)){const o=await sum(STARS.filter(r=>r[2]===h),ds);R.push([h,STARS.filter(r=>r[2]===h).length,+o.w.toFixed(1),o.rec,o.ok,pct(o.ok,o.rec),Math.round(o.cod)])}
+  return{text:`⚖️ مقارنة ${ds.length>1?`من ${ds[0]} لـ ${ds[ds.length-1]}`:'يوم '+ds[0]}`,...tbl(['الهب','المناديب','اشتغل','استلام','تسليم','الريت','COD'],R)}}
+
+const RULES=[
+['مكافأة','الأداء والتحفيز','تقدير المندوب','مكافأة المندوبين المتميزين تقديرًا لأدائهم والتزامهم ومساهمتهم في تحقيق أهداف العمل','مبلغ مفتوح'],
+['مكافأة','الأداء والتحفيز','🎁 مكافأة الترحيب','حافز ترحيبي للمندوبين الجدد لتشجيعهم على الانضمام والبدء في العمل مع الشركة، ويُصرف لمرة واحدة فقط.','مبلغ مفتوح'],
+['مكافأة','الأداء والتحفيز','🔄 مكافأة إعادة التفعيل','حافز عودة للمندوبين السابقين عند إعادة تفعيل حساباتهم وعودتهم للعمل.','مبلغ مفتوح'],
+['مكافأة','الأداء والتحفيز','📅 مكافأة الحضور','مكافأة للمندوبين الملتزمين بالحضور وأيام العمل المحددة لهم.','مبلغ مفتوح'],
+['مكافأة','الأداء والتحفيز','📦 مكافأة أداء التوصيل','حافز يُحتسب بناءً على عدد الشحنات التي تم توصيلها بنجاح خلال فترة محددة.','مبلغ مفتوح'],
+['مكافأة','التوصيل والتشغيل','🗺️ توصيل في منطقة غير مغطاة','دعم توصيل في منطقة غير مغطاة أو خارج نطاق التوصيل','250 جنيه'],
+['مكافأة','التوصيل والتشغيل','🚨 توصيل خارج المنطقة (OOZ) والطلبات العاجلة','توصيل شحنات خارج المنطقة (OOZ) أو شحنات عاجلة','200 جنيه'],
+['مكافأة','التوصيل والتشغيل','📦 دعم الفرز','مكافأة إضافية مقابل فرز الشحنات','50 جنيه / يوم'],
+['مكافأة','التوصيل والتشغيل','🔄 رووت إضافي لتصفية الشحنات المتراكمة','شغل المندوب على رووت إضافي لتصفية الشحنات المتراكمة','250 جنيه'],
+['مكافأة','التوصيل والتشغيل','📅 العمل يوم الجمعة','شغل إضافي يوم الجمعة بناءً على طلب أو موافقة','250 جنيه'],
+['مكافأة','التوصيل والتشغيل','📦 مكافأة التعامل مع شحنات بوسطة بوكس','مكافأة إضافية مقابل توصيل شحنات بوسطة بوكس','250 جنيه'],
+['مكافأة','التوصيل والتشغيل','🏍️ توصيل الطلبات كبيرة الحجم بالدراجة','توصيل شحنات كبيرة الحجم باستخدام دراجة نارية','200 جنيه / يوم'],
+['مكافأة','التوصيل والتشغيل','🏢 دعم تصفية الشحنات المتراكمة بين الفروع','دعم فرع آخر في تصفية الشحنات المتراكمة','400 جنيه'],
+];
+const RSYN={'جمعه':'الجمعة','جمعة':'الجمعة','فرز':'الفرز','box':'بوكس','بوكس':'بوكس','ooz':'ooz','عاجل':'عاجلة','مستعجل':'عاجلة','موتوسيكل':'دراجة','بايك':'دراجة','bike':'دراجة','كبيره':'كبيرة','متراكم':'المتراكمة','متراكمه':'المتراكمة','رووت':'رووت','route':'رووت','جديد':'الجدد','جداد':'الجدد','ترحيب':'الترحيب','رجوع':'العودة','رجع':'العودة','تفعيل':'التفعيل','حضور':'الحضور','غير مغطاه':'غير مغطاة','مش متغطيه':'غير مغطاة','فرع تاني':'فرع آخر','تقدير':'تقدير','متميز':'المتميزين'};
+function ruleQ(q,n){const all=/^(الرولز|رولز|القواعد|rules|لايحه|اللايحه)$|كل (الرولز|القواعد|المكافات|الخصومات)/.test(n);
+  const kind=/خصم|خصومات|جزاء|deduct/.test(n)?'خصم':/مكاف|بونص|حافز|bonus/.test(n)?'مكافأة':null;
+  const fmtR=r=>`${r[2]}\n${r[3]}\nالمبلغ: ${r[4]}`;
+  if(all){const k=kind?RULES.filter(r=>r[0]===kind):RULES;if(!k.length)return 'مفيش رولز متسجلة للنوع ده لسه.';const by={};k.forEach(r=>{(by[r[0]+' ، '+r[1]]=by[r[0]+' ، '+r[1]]||[]).push(r)});
+    return Object.entries(by).map(([g,a])=>`📜 ${g}:\n`+a.map(r=>`• ${r[2]} ، ${r[4]}`).join('\n')).join('\n\n')}
+  let qn=n;for(const[a,b]of Object.entries(RSYN))if(qn.includes(norm(a)))qn+=' '+norm(b);
+  const qw=qn.split(/[\s،,()]+/).filter(w=>w.length>2&&!/^(مكافاه|مكافات|خصم|كام|قيمه|المبلغ|بتاع|بتاعه|ايه|هي|هو|ليه|قاعده|الرولز|رولز|في|علي|على|من|بكام|بيتصرف|يتصرف|المندوب|مندوب)$/.test(w));
+  const sc=RULES.filter(r=>!kind||r[0]===kind).map(r=>{const t=norm(r[2]+' '+r[3]);return[r,qw.filter(w=>t.includes(w)).length]}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(!sc.length)return null;const top=sc.filter(x=>x[1]===sc[0][1]).slice(0,3);return '📜 '+top.map(x=>fmtR(x[0])).join('\n\n')}
+const HELP='أقدر أرد على:\n• اسم مندوب أو رقمه أو الـ ID ← بياناته\n• "غياب هب مدينتي النهارده"\n• "هب الشروق امبارح" ← استلام وتسليم وريت\n• "خصومات أحمد محمد"\n• "المقفولين في هب شبرا"\n• "أعلى الهبات" / "أقل الهبات"\n• اسم كونتراكتور ← عدد مناديبه في كل هب\n• جداول: "جدول هبات النهارده" ، "جدول مناديب هب مدينتي" ، "جدول خصومات هب الشروق" ، "جدول كونتراكتور Pyramids"\n• حسابات: "احسب 1250 × 3 + 500" ، "15% من 4800" ، "متوسط ريت هب مدينتي الشهر ده" ، "إجمالي COD امبارح"\n• الرولز: "الرولز" ، "مكافأة الجمعة كام؟" ، "مكافأة الفرز"\n• مقارنة: "قارن هب مدينتي وهب الشروق" ، "قارن الأسبوع ده باللي فات"\n• "كيرف حضور هب مدينتي" / "كيرف ريت هب الشروق" / "كيرف أحمد محمد" (ممكن تضيف: آخر أسبوع، أو من 1/12 لـ15/12)\nوممكن تكتب تاريخ زي 15/12';
+const SUG=['جدول هبات النهارده','غياب هب مدينتي النهارده','كيرف حضور هب مدينتي','قارن الأسبوع ده باللي فات','مساعدة'];
+$('cbSug').innerHTML='';SUG.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>ask(s);$('cbSug').appendChild(b)});
+async function ask(q){q=q.trim();if(!q)return;add(q,'u');$('cbI').value='';try{add(await answer(q),'b')}catch(e){add('حصل خطأ: '+(e.message||e),'b')}}
+$('cbF').onsubmit=e=>{e.preventDefault();ask($('cbI').value)};
+const btn=$('cbBtn'),pan=$('cb');
+function place(){const r=btn.getBoundingClientRect(),pw=pan.offsetWidth||380,ph=pan.offsetHeight||480,vw=innerWidth,vh=innerHeight,g=10;let x,y;
+  if(r.top-g>=ph){y=r.top-g-ph}else if(vh-r.bottom-g>=ph){y=r.bottom+g}else{y=Math.max(8,Math.min(r.top+r.height/2-ph/2,vh-ph-8));x=(vw-r.right-g>=pw)?r.right+g:(r.left-g>=pw?r.left-g-pw:null)}
+  if(x==null){x=r.left+r.width/2>vw/2?r.right-pw:r.left}x=Math.max(8,Math.min(x,vw-pw-8));
+  Object.assign(pan.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
+
+function toggle(){const h=pan.hidden;pan.hidden=!h;if(h){place();if(!log.children.length)add('أهلاً 👋 اسألني عن أي مندوب أو هب أو الرولز.\nاكتب "مساعدة" عشان تشوف كل اللي أقدر أعمله.','b');$('cbI').focus()}}
+function setPos(x,y){const w=btn.offsetWidth;x=Math.max(6,Math.min(x,innerWidth-w-6));y=Math.max(6,Math.min(y,innerHeight-w-6));Object.assign(btn.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
+try{const p=JSON.parse(localStorage.getItem('cbPos')||'null');if(p)requestAnimationFrame(()=>setPos(p.x*innerWidth,p.y*innerHeight))}catch(e){}
+let st=null;
+btn.addEventListener('pointerdown',e=>{const r=btn.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,moved:false};btn.setPointerCapture(e.pointerId)});
+btn.addEventListener('pointermove',e=>{if(!st)return;if(!st.moved&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<6)return;st.moved=true;btn.classList.add('drag');setPos(e.clientX-st.ox,e.clientY-st.oy);if(!pan.hidden)place()});
+btn.addEventListener('pointerup',e=>{if(!st)return;const m=st.moved;st=null;btn.classList.remove('drag');if(m){const r=btn.getBoundingClientRect();try{localStorage.setItem('cbPos',JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(_){}}else toggle()});
+btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+addEventListener('resize',()=>{const r=btn.getBoundingClientRect();setPos(r.left,r.top);if(!pan.hidden)place()});
+addEventListener('keydown',e=>{if(e.key==='Escape')pan.hidden=true});
+$('cbX').onclick=()=>$('cb').hidden=true;
+const show=()=>{const g=document.getElementById('gate');const ok=!(g&&!g.hidden)&&(typeof VIEW!=='undefined'&&!!VIEW);btn.hidden=!ok;if(!ok)pan.hidden=true};setInterval(show,500);show();
+})();
+</script>
+
 </body>
 </html>
