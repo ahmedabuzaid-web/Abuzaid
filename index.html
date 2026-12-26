@@ -58,7 +58,7 @@ button{cursor:pointer}
 #gate .gbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
 #gerr{color:var(--bad);font-size:13px;margin-top:14px;min-height:1em}
 </style>
-<div id="gate"><div class="box"><div class="mark" style="width:56px;height:56px;border-radius:14px;margin:0 auto"><svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div><h2>Bosta Fleet</h2><p id="gmsg">Sign in with your @bosta.co Google account</p><button class="gbtn" id="gbtn" type="button"><i class="ti ti-brand-google" aria-hidden="true"></i><span>Sign in with Google</span></button><div id="gerr" aria-live="polite"></div></div></div>
+<div id="gate" hidden><div class="box"><div class="mark" style="width:56px;height:56px;border-radius:14px;margin:0 auto"><svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#e30613" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div><h2 id="gttl">Bosta Fleet</h2><p id="gmsg">اكتب باسورد التيم</p><form id="pwF" style="display:flex;flex-direction:column;gap:10px"><input id="pwI" type="password" autocomplete="current-password" placeholder="الباسورد" style="height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 14px;font-size:16px;text-align:center"><button class="gbtn" id="pwB" type="submit" style="justify-content:center;background:#e30613;color:#fff;border-color:#e30613">دخول</button></form><div id="gerr" aria-live="polite" style="color:#e30613;margin-top:10px;font-size:14px"></div><div style="display:flex;justify-content:space-between;margin-top:18px;font-size:13px"><button type="button" id="pwX" style="background:none;border:0;color:var(--mute);cursor:pointer">رجوع</button><button type="button" id="gbtn" style="background:none;border:0;color:var(--mute);cursor:pointer"><i class="ti ti-brand-google" aria-hidden="true"></i> دخول المسؤولين</button></div></div></div>
 <main style="max-width:1200px;margin:0 auto;padding:24px 20px 56px">
 
 <style>
@@ -296,6 +296,7 @@ window.FIREBASE_CONFIG = {
 };
 window.ALLOWED_DOMAIN = "bosta.co";
 window.EDITORS = ["saied.soliman@bosta.co","ahmed.abuzaid@bosta.co"];
+window.TEAMS = {LM:"lm.team@bosta-fleet.app",FM:"fm.team@bosta-fleet.app",OF:"owned.team@bosta-fleet.app"};
 /* ===================================================== */
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -347,6 +348,8 @@ function freshLine(){try{secBar()}catch(e){}
 }
 
 let ME=null;
+const UNL=new Set((()=>{try{return JSON.parse(localStorage.getItem('unl')||'[]')}catch(e){return[]}})());
+window.__unlock=s=>{UNL.add(s);try{localStorage.setItem('unl',JSON.stringify([...UNL]))}catch(e){}};
 const fbReady=new Promise(res=>{window.__fbRes=res});
 (function(){
   const cfg=window.FIREBASE_CONFIG;if(!cfg||/PASTE/.test(cfg.apiKey)){$('gerr').textContent='Firebase config missing in index.html';return}
@@ -363,12 +366,19 @@ const fbReady=new Promise(res=>{window.__fbRes=res});
       else if(/popup-blocked|operation-not-supported/.test(c)){try{await auth.signInWithRedirect(pr);return}catch(e2){$('gerr').textContent=e2.message||e2}}
       else $('gerr').textContent=e.message||e}
     busy=false;$('gbtn').disabled=false};
-  $('logout').onclick=()=>auth.signOut().then(()=>location.reload());
+  window.__askSec=null;
+  $('pwX').onclick=()=>{$('gate').hidden=true;window.__askSec=null};
+  $('pwF').onsubmit=async e=>{e.preventDefault();const s=window.__askSec,pw=$('pwI').value;if(!s||!pw)return;$('pwB').disabled=true;$('gerr').textContent='';
+    try{await auth.signInWithEmailAndPassword(window.TEAMS[s],pw);window.__unlock(s);$('gate').hidden=true;$('pwI').value='';window.__afterUnlock&&window.__afterUnlock(s)}
+    catch(er){$('gerr').textContent=/wrong-password|invalid-credential|invalid-login|user-not-found/.test(er.code||'')?'الباسورد غلط':(er.message||er)}
+    $('pwB').disabled=false};
+  $('logout').onclick=()=>{try{localStorage.removeItem('unl')}catch(e){}auth.signOut().then(()=>location.reload())};
   auth.onAuthStateChanged(u=>{
-    if(!u){$('gate').hidden=false;return}
-    const em=(u.email||'').toLowerCase();
-    if(!u.emailVerified||!em.endsWith('@'+window.ALLOWED_DOMAIN)){$('gerr').textContent='Only @'+window.ALLOWED_DOMAIN+' accounts can open this dashboard.';auth.signOut();return}
-    ME=em;$('gate').hidden=true;$('logout').hidden=false;$('who').textContent=em.split('@')[0];window.__fbRes(wrap);
+    if(!u)return;
+    const em=(u.email||'').toLowerCase(),team=Object.keys(window.TEAMS).find(k=>window.TEAMS[k]===em);
+    if(team){window.__unlock(team);ME=em;$('logout').hidden=false;$('who').textContent='Fleet '+(team==='OF'?'Owned':team)+' Team';window.__fbRes(wrap);return}
+    if(!u.emailVerified||!em.endsWith('@'+window.ALLOWED_DOMAIN)){$('gerr').textContent='Only @'+window.ALLOWED_DOMAIN+' accounts.';auth.signOut();return}
+    ME=em;if(window.EDITORS.includes(em))['LM','FM','OF'].forEach(window.__unlock);$('gate').hidden=true;$('logout').hidden=false;$('who').textContent=em.split('@')[0];window.__fbRes(wrap);window.__afterUnlock&&window.__askSec&&window.__afterUnlock(window.__askSec);
   });
 })();
 async function getDoc(p){const s=await db.doc(p).get();return s.exists?s.data():null}
@@ -735,7 +745,10 @@ function secBar(){const i=SECI[SEC];$('secI').className='ti ti-'+i[0];$('secN').
 function setSec(s){SEC=s;document.documentElement.dataset.sec=s;try{localStorage.setItem('sec',s)}catch(e){}
   document.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sec===s&&(PICKED||!b.closest('#secH'))));
   CUR=null;HCUR=null;q.value='';if(typeof VIEW!=='undefined'&&VIEW==='ov')setTimeout(ovRender,0);hq.value='';$('prof').hidden=true;$('empty').hidden=false;$('hprof').hidden=true;$('hempty').hidden=false;freshLine()}
-document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{PICKED=true;$('choose').hidden=false;setSec(b.dataset.sec)});
+function openSec(s){PICKED=true;$('choose').hidden=false;setSec(s)}
+window.__afterUnlock=s=>openSec(s);
+document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{const s=b.dataset.sec;if(UNL.has(s)&&ME){openSec(s);return}
+  window.__askSec=s;$('gttl').textContent='Fleet '+(s==='OF'?'Owned Fleet':s)+' Team';$('gerr').textContent='';$('gate').hidden=false;setTimeout(()=>$('pwI').focus(),50)});
 
 function togUI(){document.querySelectorAll('.tog').forEach(b=>{const el=$(b.dataset.tg),o=!el.hidden;b.setAttribute('aria-expanded',o);b.querySelector('i').className='ti ti-chevron-'+(o?'up':'down');b.querySelector('span').textContent=t(o?'hideT':'showT')+' '+t(b.dataset.lb)})}
 document.querySelectorAll('.tog').forEach(b=>b.onclick=()=>{const el=$(b.dataset.tg);el.hidden=!el.hidden;togUI()});
