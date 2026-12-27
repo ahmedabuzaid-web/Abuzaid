@@ -349,6 +349,7 @@ function freshLine(){try{secBar()}catch(e){}
   const lu=ds.length&&META.days[ds[ds.length-1]].at?new Date(META.days[ds[ds.length-1]].at):null;$('fresh').textContent=t('lastUp')+' '+(lu?lu.toLocaleString(L==='ar'?'ar-EG':'en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+' · '+fmt(VIS().filter(r=>r[4]).length)+' active stars';
 }
 
+const WA=p=>(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)?'https://wa.me/':'https://web.whatsapp.com/send?phone=')+String(p||'').replace(/\D/g,'');
 let ME=null;
 const UNL=new Set((()=>{try{return JSON.parse(localStorage.getItem('unl')||'[]')}catch(e){return[]}})());
 window.__unlock=s=>{UNL.add(s);try{localStorage.setItem('unl',JSON.stringify([...UNL]))}catch(e){}};
@@ -457,7 +458,7 @@ async function render(){
   $('facts').innerHTML=F.map(([i,v])=>`<span><i class="ti ti-${i}" aria-hidden="true"></i>${esc(v)}</span>`).join('');
   $('status').textContent=act?t('active'):t('blocked');$('status').className='chip '+(act?'c-ok':'c-bad');
   $('reason').hidden=!!act||!reason;$('reasonT').textContent=t('reasonL')+rsn(reason||'');
-  const ph=(phone||'').replace(/\D/g,'');$('wa').hidden=!ph;$('wa').href='https://wa.me/'+ph;
+  const ph=(phone||'').replace(/\D/g,'');$('wa').hidden=!ph;$('wa').href=WA(ph);$('wa').target='wa';
   noteFor($('sNote'),rawRange('period','from','to'));
   const dates=rangeDates();
   const rows=await Promise.all(dates.map(async d=>({d,x:await dayRow(d,id),fri:pd(d).getDay()===5})));
@@ -734,7 +735,7 @@ function hTable(){
   document.querySelectorAll('.sortable th[data-k]').forEach(th=>{if(th.dataset.k===HS.k)th.setAttribute('aria-sort',HS.asc?'ascending':'descending');else th.removeAttribute('aria-sort')});
   if(!rows.length){$('hrows').innerHTML=`<tr><td colspan="9" style="text-align:center;color:var(--mute);padding:22px;white-space:normal">${esc(HF==='b'?t('noBlocked'):t('none'))}</td></tr>`;$('copyAbs').hidden=HF!=='a';return}
   const CAP=1500,more=rows.length>CAP;const allRows=rows;rows=rows.slice(0,CAP);
-  $('hrows').innerHTML=rows.map(o=>`<tr data-id="${esc(o.id)}" tabindex="0"><td style="font-weight:500">${esc(o[1])}${o.st==='a'&&o.r[3]?` <a class="wal" href="https://wa.me/${esc(String(o.r[3]).replace(/\D/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>`:''}</td><td style="color:var(--mute)">${esc(o.g2)}</td><td><span class="chip ${lab[o.st][1]}">${esc(t(lab[o.st][0]))}</span>${o.st==='b'&&o.r[5]?`<div style="font-size:11.5px;color:var(--bad);margin-top:3px;white-space:normal;max-width:220px">${esc(rsn(o.r[5]))}</div>`:''}</td><td>${o.wd}</td><td style="color:${o.ab?'var(--bad)':'inherit'}">${o.ab}</td><td>${hm(o.rt)}</td><td>${fmt(o.rec)}</td><td>${fmt(o.del)}</td><td>${o.rate==null?'—':`<span class="bar"><i style="width:${Math.min(100,o.rate)}%"></i></span>${o.rate}%`}</td></tr>`).join('');
+  $('hrows').innerHTML=rows.map(o=>`<tr data-id="${esc(o.id)}" tabindex="0"><td style="font-weight:500">${esc(o[1])}${o.st==='a'&&o.r[3]?` <a class="wal" href="${esc(WA(o.r[3]))}" target="wa" rel="noopener" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>`:''}</td><td style="color:var(--mute)">${esc(o.g2)}</td><td><span class="chip ${lab[o.st][1]}">${esc(t(lab[o.st][0]))}</span>${o.st==='b'&&o.r[5]?`<div style="font-size:11.5px;color:var(--bad);margin-top:3px;white-space:normal;max-width:220px">${esc(rsn(o.r[5]))}</div>`:''}</td><td>${o.wd}</td><td style="color:${o.ab?'var(--bad)':'inherit'}">${o.ab}</td><td>${hm(o.rt)}</td><td>${fmt(o.rec)}</td><td>${fmt(o.del)}</td><td>${o.rate==null?'—':`<span class="bar"><i style="width:${Math.min(100,o.rate)}%"></i></span>${o.rate}%`}</td></tr>`).join('');
   if(more)$('hrows').insertAdjacentHTML('beforeend',`<tr><td colspan="9" style="text-align:center;color:var(--mute);padding:14px">${esc(t('moreRows').replace('{n}',fmt(CAP)).replace('{m}',fmt(allRows.length)))}</td></tr>`);
   $('copyAbs').hidden=HF!=='a';ABSNUM=rows.filter(o=>o.st==='a'&&o.r[3]).map(o=>o[1]+' - '+o.r[3]).join('\n');
   $('hrows').querySelectorAll('a.wal').forEach(a=>a.onclick=e=>e.stopPropagation());
@@ -818,7 +819,7 @@ async function ovAlerts(d,g,hubs,noOps,sec){const box=$('oAlert');if(!g||noOps||
   $('oAlertS').textContent=`${fmt(streak.length)} مندوب غايب 3 أيام ورا بعض · ${fmt(low.length)} HUB حضورها تحت 85%`;
   const byHub=new Map();streak.forEach(r=>{const a=byHub.get(r[2])||[];a.push(r);byHub.set(r[2],a)});
   const sh=[...byHub].sort((a,b)=>b[1].length-a[1].length);
-  $('oAlertB').innerHTML=`<div><b style="display:block;margin-bottom:8px">🚨 غايبين 3 أيام ورا بعض (${wdays.map(x=>x.slice(8)+'/'+x.slice(5,7)).join('، ')})</b><div style="max-height:260px;overflow:auto">${sh.length?sh.map(([h,a])=>`<details style="margin:4px 0"><summary style="cursor:pointer"><span data-h="${esc(h)}" style="font-weight:600">${esc(h)}</span> <b style="color:var(--bad)">${a.length}</b></summary>${a.map(r=>`<div class="bdi" data-id="${esc(r[0])}" style="cursor:pointer;padding:4px 0"><div>${esc(r[1])}<small style="display:block">${esc(r[3]||'')}</small></div>${r[3]?`<a class="wal" href="https://wa.me/${esc(String(r[3]).replace(/\D/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>`:''}</div>`).join('')}</details>`).join(''):`<p style="color:var(--mute);margin:0">${esc(t('none'))}</p>`}</div></div>`+
+  $('oAlertB').innerHTML=`<div><b style="display:block;margin-bottom:8px">🚨 غايبين 3 أيام ورا بعض (${wdays.map(x=>x.slice(8)+'/'+x.slice(5,7)).join('، ')})</b><div style="max-height:260px;overflow:auto">${sh.length?sh.map(([h,a])=>`<details style="margin:4px 0"><summary style="cursor:pointer"><span data-h="${esc(h)}" style="font-weight:600">${esc(h)}</span> <b style="color:var(--bad)">${a.length}</b></summary>${a.map(r=>`<div class="bdi" data-id="${esc(r[0])}" style="cursor:pointer;padding:4px 0"><div>${esc(r[1])}<small style="display:block">${esc(r[3]||'')}</small></div>${r[3]?`<a class="wal" href="${esc(WA(r[3]))}" target="wa" rel="noopener" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>`:''}</div>`).join('')}</details>`).join(''):`<p style="color:var(--mute);margin:0">${esc(t('none'))}</p>`}</div></div>`+
    `<div><b style="display:block;margin-bottom:8px">📉 HUB حضورها تحت 85% يوم ${esc(d.slice(8)+'/'+d.slice(5,7))}</b><div style="max-height:260px;overflow:auto">${low.length?low.map(o=>`<div class="bdi" data-n="${esc(o.name)}" style="cursor:pointer"><div><div>${esc(o.name)}</div><small>${fmt(o.wk)} / ${fmt(o.act)} ${esc(t('stars'))}</small></div><b style="color:var(--bad)">${o.att}%</b></div>`).join(''):`<p style="color:var(--mute);margin:0">${esc(t('none'))}</p>`}</div></div>`;
   $('oAlertB').querySelectorAll('a.wal').forEach(a=>a.onclick=e=>e.stopPropagation());
   $('oAlertB').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{const r=STARS.find(x=>x[0]===el.dataset.id);if(r){go('star');pick(r)}});
