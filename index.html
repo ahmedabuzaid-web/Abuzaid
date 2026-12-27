@@ -137,6 +137,7 @@ button{cursor:pointer}
 <div id="vOv" hidden>
 <section class="find" style="grid-template-columns:minmax(0,1fr) 220px"><div></div><div><label for="ofrom" data-t="dates">Date</label><input class="fld" type="date" id="ofrom" aria-label="Date"></div></section>
 <div class="note" id="oNote" hidden><i class="ti ti-alert-triangle" aria-hidden="true"></i><span></span></div>
+<section class="panel" id="oAlert" hidden style="margin-bottom:16px;border-color:var(--bad);background:var(--badbg)"><div class="ph" style="padding-bottom:10px"><div class="ttl" style="color:var(--bad)"><i class="ti ti-bell-ringing" aria-hidden="true"></i><h3>تنبيهات</h3></div><small id="oAlertS" style="color:var(--bad)"></small></div><div class="pb" id="oAlertB" style="padding-top:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px"></div></section>
 <section class="kp" id="okp"></section>
 <section class="panel" style="margin-bottom:16px"><div class="ph" style="padding-bottom:12px"><div class="ttl"><i class="ti ti-target" aria-hidden="true"></i><h3 data-t="belowT">Hubs vs target</h3></div><small id="oTgtS"></small></div><div class="pb" id="oTgt" style="padding-top:0"></div></section>
 <div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
@@ -167,6 +168,7 @@ button{cursor:pointer}
     <section class="panel"><div class="ph"><div class="ttl"><i class="ti ti-clock-exclamation" aria-hidden="true"></i><h3 data-t="wLate">Latest average route time</h3></div></div><div class="pb" id="wLate"></div></section>
     <section class="panel"><div class="ph"><div class="ttl"><i class="ti ti-wallet" aria-hidden="true"></i><h3 data-t="wWal">Largest wallets not deposited</h3></div></div><div class="pb" id="wWal"></div></section>
   </div>
+  <section class="panel" id="rankP" style="margin-bottom:16px"><div class="ph" style="padding-bottom:12px;flex-wrap:wrap"><div class="ttl"><i class="ti ti-trophy" aria-hidden="true"></i><h3>ترتيب المناديب</h3></div><div class="seg" id="rankM" style="margin-inline-start:auto"><button type="button" data-m="att" aria-pressed="true">الحضور</button><button type="button" data-m="rate" aria-pressed="false">نسبة التسليم</button></div></div><div class="pb" style="padding-top:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px"><div><b style="display:block;margin-bottom:6px;color:var(--ok)">🏆 أحسن 10</b><div id="rankTop"></div></div><div><b style="display:block;margin-bottom:6px;color:var(--bad)">⚠️ أسوأ 10</b><div id="rankBot"></div></div></div></section>
   <section class="panel"><div class="ph" style="padding-bottom:14px;flex-wrap:wrap"><div class="ttl"><i class="ti ti-users" aria-hidden="true"></i><h3 data-t="hstarsT">Stars</h3></div><button class="btn" id="copyAbs" type="button" hidden style="margin-inline-start:auto;margin-inline-end:8px"><i class="ti ti-copy" aria-hidden="true"></i><span data-t="copyAbs">Copy absent numbers</span></button><div class="seg" id="hfilt"><button type="button" data-f="all" aria-pressed="true" data-t="fAll">All</button><button type="button" data-f="w" aria-pressed="false" data-t="worked">Worked</button><button type="button" data-f="a" aria-pressed="false" data-t="absent">Absent</button><button type="button" data-f="b" aria-pressed="false" data-t="blocked">Blocked</button></div></div>
     <button class="tog" type="button" data-tg="hBody" data-lb="lbStars" aria-expanded="false" aria-controls="hBody"><i class="ti ti-chevron-down" aria-hidden="true"></i><span></span></button><div class="scroll" id="hBody" hidden><table class="sortable"><thead><tr><th data-k="1" data-t="cStar">Star</th><th data-k="g2" id="g2h">Hub</th><th data-k="st" data-t="cDay">Status</th><th data-k="wd" data-t="kDays">Working days</th><th data-k="ab" data-t="kAbs">Absences</th><th data-k="rt" data-t="cRoute">Route time</th><th data-k="rec" data-t="cRec">Received</th><th data-k="del" data-t="cDel">Delivered</th><th data-k="rate" data-t="cRate">Rate</th></tr></thead><tbody id="hrows"></tbody></table></div>
   </section>
@@ -681,7 +683,7 @@ async function hrender(){
   const pts=[];all.forEach(d=>{const g=getters[d];if(!g||pd(d).getDay()===5)return;let w=0,n=0;roster.forEach(r=>{if(!r[4]||(r[8]&&d<r[8]))return;n++;if(g(r[0]))w++});if(n)pts.push({d,v:Math.round(w/n*100)})});
   $('hattSub').textContent=pts.length?pts[pts.length-1].v+'%':'';
   lineChart($('hatt'),pts,180);
-  hTable();
+  hTable();rankRender();
   /* breakdown by the other dimension */
   const B=new Map();
   HROWS.forEach(o=>{const k=o.r[GK2]||'—';let b=B.get(k);if(!b){b={name:k,act:0,wd:0,abs:0,rec:0,del:0,mins:[],late:0,wal:0};B.set(k,b)}
@@ -701,6 +703,18 @@ async function hrender(){
   $('wLate').innerHTML=li(HROWS.filter(o=>o.rt!=null).sort((a,b)=>b.rt-a.rt).slice(0,5),o=>hm(o.rt),'var(--warn)');
   $('wWal').innerHTML=li(HROWS.filter(o=>o.r[6]>0).sort((a,b)=>b.r[6]-a.r[6]).slice(0,5),o=>fmt(o.r[6])+' '+t('egp'),'var(--warn)');
   ['wAbs','wLate','wWal'].forEach(id=>$(id).querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{const r=STARS.find(s=>s[0]===el.dataset.id);if(r){go('star');pick(r)}}));
+}
+let RANKM='att';
+document.querySelectorAll('#rankM button').forEach(b=>b.onclick=()=>{RANKM=b.dataset.m;document.querySelectorAll('#rankM button').forEach(x=>x.setAttribute('aria-pressed',x===b));rankRender()});
+function rankRender(){const noOps=SEC==='FM';let pool=HROWS.filter(o=>o.r[4]).map(o=>({...o,att:o.wd+o.ab?Math.round(o.wd/(o.wd+o.ab)*1000)/10:null}));
+  const k=RANKM;pool=k==='att'?pool.filter(o=>o.att!=null&&!noOps):pool.filter(o=>o.rate!=null&&o.rec>=20);
+  const sub=k==='att'?(o=>`${o.wd} ${t('daysN')} شغل · ${o.ab} غياب`):(o=>`${fmt(o.del)} / ${fmt(o.rec)}`);
+  const sec2=k==='att'?(a,b)=>b.att-a.att||b.wd-a.wd||(b.rate||0)-(a.rate||0):(a,b)=>b.rate-a.rate||b.rec-a.rec;
+  const srt=pool.slice().sort(sec2);const top=srt.slice(0,10),bot=srt.slice(-10).reverse().filter(o=>!top.includes(o)||srt.length<=10);
+  const col=v=>v>=85?'var(--ok)':v>=70?'var(--warn)':'var(--bad)';
+  const li=a=>a.length?a.map((o,i)=>`<div class="bdi" data-id="${esc(o.id)}" style="cursor:pointer"><div><div>${i+1}. ${esc(o[1])}</div><small>${esc(sub(o))}</small></div><b style="color:${col(o[k])}">${o[k]}%</b></div>`).join(''):`<p style="color:var(--mute);margin:0;font-size:13px">${esc(t('none'))}</p>`;
+  $('rankTop').innerHTML=li(top);$('rankBot').innerHTML=li(srt.length>10?bot:[]);
+  ['rankTop','rankBot'].forEach(id=>$(id).querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{const r=STARS.find(s=>s[0]===el.dataset.id);if(r){go('star');pick(r)}}));
 }
 let BROWS=[],BS={k:'att',asc:true};
 document.querySelectorAll('#brk th[data-b]').forEach(th=>th.onclick=()=>{const k=th.dataset.b;BS={k,asc:BS.k===k?!BS.asc:k==='name'};bTable()});
@@ -791,12 +805,28 @@ async function ovRender(){
   $('oLate').innerHTML=lst(hubs.filter(o=>o.rt!=null).sort((a,b)=>b.rt-a.rt).slice(0,6),o=>hm(o.rt),'var(--warn)');
   $('oCon').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{go('con');HCUR=e.dataset.n;hq.value=HCUR;hrender()});
   $('oLate').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{go('hub');HCUR=e.dataset.n;hq.value=HCUR;hrender()});
+  ovAlerts(d,g,hubs,noOps,sec);
+}
+async function ovAlerts(d,g,hubs,noOps,sec){const box=$('oAlert');if(!g||noOps||pd(d).getDay()===5){box.hidden=true;return}
+  const wdays=Object.keys(META.days).sort().filter(x=>x<=d&&pd(x).getDay()!==5).slice(-3);
+  const gs=await Promise.all(wdays.map(x=>dayAll(x)));if(VIEW!=='ov'||SEC!==sec)return;
+  const streak=wdays.length<3?[]:VIS().filter(r=>r[4]&&(!r[8]||r[8]<=wdays[0])&&gs.every(gg=>gg&&!gg(r[0])));
+  const low=hubs.filter(o=>o.act>=10).map(o=>({...o,att:Math.round(o.wk/o.act*1000)/10})).filter(o=>o.att<85).sort((a,b)=>a.att-b.att);
+  if(!streak.length&&!low.length){box.hidden=true;return}box.hidden=false;
+  $('oAlertS').textContent=`${fmt(streak.length)} مندوب غايب 3 أيام ورا بعض · ${fmt(low.length)} HUB حضورها تحت 85%`;
+  const byHub=new Map();streak.forEach(r=>{const a=byHub.get(r[2])||[];a.push(r);byHub.set(r[2],a)});
+  const sh=[...byHub].sort((a,b)=>b[1].length-a[1].length);
+  $('oAlertB').innerHTML=`<div><b style="display:block;margin-bottom:8px">🚨 غايبين 3 أيام ورا بعض (${wdays.map(x=>x.slice(8)+'/'+x.slice(5,7)).join('، ')})</b><div style="max-height:260px;overflow:auto">${sh.length?sh.map(([h,a])=>`<details style="margin:4px 0"><summary style="cursor:pointer"><span data-h="${esc(h)}" style="font-weight:600">${esc(h)}</span> <b style="color:var(--bad)">${a.length}</b></summary>${a.map(r=>`<div class="bdi" data-id="${esc(r[0])}" style="cursor:pointer;padding:4px 0"><div>${esc(r[1])}<small style="display:block">${esc(r[3]||'')}</small></div>${r[3]?`<a class="wal" href="https://wa.me/${esc(String(r[3]).replace(/\D/g,''))}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>`:''}</div>`).join('')}</details>`).join(''):`<p style="color:var(--mute);margin:0">${esc(t('none'))}</p>`}</div></div>`+
+   `<div><b style="display:block;margin-bottom:8px">📉 HUB حضورها تحت 85% يوم ${esc(d.slice(8)+'/'+d.slice(5,7))}</b><div style="max-height:260px;overflow:auto">${low.length?low.map(o=>`<div class="bdi" data-n="${esc(o.name)}" style="cursor:pointer"><div><div>${esc(o.name)}</div><small>${fmt(o.wk)} / ${fmt(o.act)} ${esc(t('stars'))}</small></div><b style="color:var(--bad)">${o.att}%</b></div>`).join(''):`<p style="color:var(--mute);margin:0">${esc(t('none'))}</p>`}</div></div>`;
+  $('oAlertB').querySelectorAll('a.wal').forEach(a=>a.onclick=e=>e.stopPropagation());
+  $('oAlertB').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{const r=STARS.find(x=>x[0]===el.dataset.id);if(r){go('star');pick(r)}});
+  $('oAlertB').querySelectorAll('[data-n]').forEach(el=>el.onclick=()=>{go('hub');HCUR=el.dataset.n;hq.value=HCUR;hrender()});
 }
 
 setSec(SEC);
 applyLang();load().then(()=>{if(HCUR)hrender()});
 {const v=location.hash.slice(1);go(['ov','hub','con','star'].includes(v)?v:null)}
-window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return BD},get TGT(){return TGT},dayAll,isAp,isPend,ymd,pd};
+window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return BD},get TGT(){return TGT},dayAll,isAp,isPend,ymd,pd,secOf};
 }
 </script>
 <style>
@@ -858,6 +888,7 @@ async function answer(q){const n=norm(q);
   if(/^(انا مين|تعرفني|فاكرني|who am i)/.test(n))return `انت ${nick()} (${ME_()}) 😊 اتكلمنا ${MEM.n} مرة${MEM.last?`، وآخر سؤال كان: "${MEM.last}"`:''}.\nلو عايزني أناديك باسم تاني اكتب: اسمي …`;
   if(/^(احسب|calc)|^[\d٠-٩\s.,+\-*/×÷()%]+$|%\s*(من|of)/.test(n)){const c=calc(q);if(c)return c;if(/^(احسب|calc)/.test(n))return 'مش قادر أحسبها. اكتبها كده: احسب 1250 × 3 + 500';}
   if(/قارن|مقارنه|compare|\bvs\b/.test(n))return compare(q,n);
+  {const r=await smart(q,n);if(r)return r}
   if(/كل (الرولز|القواعد|المكافات|الخصومات|الجزاءات)|^(الخصومات|الجزاءات|المكافات)$|رولز|قاعده|القواعد|لايحه|rules|مكاف|حافز|بتتصرف|بيتصرف|جزاء|عقوبه|ايه الاجراء|الاجراء|يتعاقب|يتخصم|خصم (ال)?(غياب|تاخير|تأخير|مظهر|لبس|سب|اعتراض)|لو (المندوب|غاب|اتأخر|سب|اعترض|سحب)/.test(n)&&!/جدول|مجموع|اجمالي|متوسط/.test(n)&&!findStars(q).length){const r=ruleQ(q,n);if(r)return r;if(/رولز|قاعده|القواعد|rules/.test(n))return 'ملقتش بند مطابق في الرولز. اكتب "الرولز" عشان تشوف كل البنود.'}
   const d=pickDate(q),hub=findHub(q);
   if(/جدول|table/.test(n))return table(q,n,hub,d);
@@ -939,10 +970,33 @@ async function aggQ(q,n,hub){const ds=rangeFor(q);if(!ds.length)return `مفيش
   let rec=0,ok=0,cod=0;const dr=[];for(const d of ds){const g=await dayAll(d);if(!g)continue;let r1=0,o1=0;for(const r of pool){const x=g(r[0]);if(x){r1+=+x[2]||0;o1+=+x[3]||0;cod+=+x[5]||0}}rec+=r1;ok+=o1;if(r1)dr.push(o1/r1*100)}
   const avgD=dr.length?(dr.reduce((a,b)=>a+b,0)/dr.length).toFixed(1)+'%':'-';
   return `🧮${where} ، ${per} (${ds.length} يوم):\nإجمالي استلام ${fmt(rec)} ، متوسط يومي ${fmt(Math.round(rec/ds.length))}\nإجمالي تسليم ${fmt(ok)} ، متوسط يومي ${fmt(Math.round(ok/ds.length))}\nريت الفترة ${pct(ok,rec)} ، متوسط الريت اليومي ${avgD}\nإجمالي COD ${fmt(Math.round(cod))} ج`}
+async function absCounts(ds,pool){const M=new Map(pool.map(r=>[r[0],{r,ab:0,wd:0,rec:0,ok:0}]));for(const d of ds){if(isFri(d))continue;const g=await dayAll(d);if(!g)continue;
+  for(const o of M.values()){const x=g(o.r[0]);if(x&&(+x[2]||0)>0){o.wd++;o.rec+=+x[2]||0;o.ok+=+x[3]||0}else if(isAct(o.r)&&(!o.r[8]||d>=o.r[8]))o.ab++}}return[...M.values()]}
+const NUMW={'مره':1,'مرة':1,'مرتين':2,'تلات':3,'ثلاث':3,'تلاته':3,'اربع':4,'اربعه':4,'خمس':5,'خمسه':5};
+async function smart(q,n){const hub=findHub(q);const where=hub?' في '+hub:'';
+  if(/تنبيه|تنبيهات|alert|تحت\s*85|اقل من\s*85/.test(n)){const days=Object.keys(META.days||{}).sort().filter(x=>!isFri(x));const w3=days.slice(-3);if(w3.length<3)return 'مفيش أيام كفاية.';const gs=await Promise.all(w3.map(x=>dayAll(x)));
+    const pool=STARS.filter(r=>isAct(r)&&secOf(r)!=='FM'&&(!hub||r[2]===hub)&&(!r[8]||r[8]<=w3[0]));const st=pool.filter(r=>gs.every(g=>g&&!g(r[0])));
+    const g=gs[2];const H=new Map();STARS.filter(r=>isAct(r)&&secOf(r)!=='FM').forEach(r=>{const o=H.get(r[2])||{a:0,w:0};o.a++;if(g(r[0]))o.w++;H.set(r[2],o)});
+    const low=[...H].filter(([h,o])=>o.a>=10&&o.w/o.a<.85&&(!hub||h===hub)).map(([h,o])=>[h,(o.w/o.a*100).toFixed(1)+'%',o.w+'/'+o.a]).sort((a,b)=>parseFloat(a[1])-parseFloat(b[1]));
+    return{text:`🔔 تنبيهات${where} (آخر 3 أيام شغل: ${w3.join('، ')})\n🚨 غايبين 3 أيام ورا بعض: ${st.length}\n📉 HUB حضورها تحت 85% يوم ${w3[2]}: ${low.length}`+(low.length?'\n'+low.slice(0,15).map(x=>`• ${x[0]}: ${x[1]}`).join('\n'):''),...tbl(['المندوب','الـ HUB','الموبايل'],st.slice(0,300).map(r=>[r[1],r[2],r[3]||'']))}}
+  if(/ورا بعض|متتالي|متتاليه|على التوالي|متواصل/.test(n)&&/غاب|غياب|غايب|absent/.test(n)){const k=+((q.match(/(\d+)\s*(يوم|ايام|أيام)/)||[])[1])||3;const days=Object.keys(META.days||{}).sort().filter(x=>!isFri(x));const wk=days.slice(-k);if(wk.length<k)return 'مفيش أيام كفاية.';
+    const gs=await Promise.all(wk.map(x=>dayAll(x)));const st=STARS.filter(r=>isAct(r)&&(!hub||r[2]===hub)&&(!r[8]||r[8]<=wk[0])&&gs.every(g=>g&&!g(r[0])));
+    if(!st.length)return `مفيش حد غايب ${k} أيام ورا بعض${where} 👍`;return{text:`🚨 غايبين ${k} أيام ورا بعض${where} (${wk[0]} لـ ${wk[k-1]}): ${st.length}`,...tbl(['المندوب','الـ HUB','الموبايل'],st.slice(0,300).map(r=>[r[1],r[2],r[3]||'']))}}
+  if(/غاب|غياب|غايب|absent/.test(n)&&/اكتر من|اكثر من|more than|\d+\s*(مرات|مره|ايام|أيام)|مرتين|الاكتر غياب|اكتر غياب|متكرر/.test(n)){const ds=rangeFor(/اسبوع|week|من\s*\d|امبارح|النهارده/.test(n)?q:q+' الشهر');if(!ds.length)return 'مفيش داتا للفترة دي.';
+    let th=0;const m=n.match(/(?:اكتر|اكثر|more)\s*من\s*(\d+|\S+)/);if(m)th=+m[1]||NUMW[m[1]]||0;else{const m2=n.match(/(\d+)\s*(مرات|مره|ايام|أيام)/);if(m2)th=+m2[1]-1}
+    const rows=(await absCounts(ds,STARS.filter(r=>isAct(r)&&secOf(r)!=='FM'&&(!hub||r[2]===hub)))).filter(o=>o.ab>th).sort((a,b)=>b.ab-a.ab);
+    const per=`من ${ds[0]} لـ ${ds[ds.length-1]}`;if(!rows.length)return `مفيش حد غاب أكتر من ${th} ${th===1?'مرة':'مرات'}${where}، ${per} 👍`;
+    return{text:`📋 غابوا${th?' أكتر من '+th+(th===1?' مرة':' مرات'):''}${where}، ${per}: ${rows.length} مندوب`,...tbl(['المندوب','الـ HUB','أيام الغياب','أيام الشغل','الموبايل'],rows.slice(0,300).map(o=>[o.r[1],o.r[2],o.ab,o.wd,o.r[3]||'']))}}
+  if(/(احسن|افضل|اعلي|اسوا|اوحش|اقل|top|best|worst)/.test(n)&&/مناديب|مندوب|stars|ستارز/.test(n)){if(!hub)return 'قولي اسم الـ HUB. مثال: أحسن 10 مناديب في مدينتي الشهر ده';
+    const ds=rangeFor(/اسبوع|week|من\s*\d|امبارح|النهارده/.test(n)?q:q+' الشهر');if(!ds.length)return 'مفيش داتا.';const N=+((q.match(/\b(\d{1,2})\b/)||[])[1])||10;const byRate=/ريت|تسليم|rate/.test(n);const low=/اسوا|اوحش|اقل|worst/.test(n);
+    let arr=(await absCounts(ds,STARS.filter(r=>r[2]===hub&&isAct(r)))).map(o=>({...o,att:o.wd+o.ab?o.wd/(o.wd+o.ab)*100:null,rate:o.rec?o.ok/o.rec*100:null}));
+    arr=byRate?arr.filter(o=>o.rec>=20):arr.filter(o=>o.att!=null);const k=byRate?'rate':'att';arr.sort((a,b)=>b[k]-a[k]||b.wd-a.wd);if(low)arr.reverse();
+    return{text:`${low?'⚠️ أسوأ':'🏆 أحسن'} ${N} مناديب في ${hub} في ${byRate?'نسبة التسليم':'الحضور'}، من ${ds[0]} لـ ${ds[ds.length-1]}`,...tbl(['#','المندوب','الحضور','أيام الشغل','الغياب','الريت'],arr.slice(0,N).map((o,i)=>[i+1,o.r[1],o.att==null?'-':o.att.toFixed(1)+'%',o.wd,o.ab,o.rate==null?'-':o.rate.toFixed(1)+'%']))}}
+  return null}
 function hubsIn(q){let n=norm(q);const found=[];const parts=n.split(/\s+(?:و|vs|مع|ب)\s*|\s+و(?=\S)/);for(const p of parts){const h=findHub(p);if(h&&!found.includes(h))found.push(h)}return found}
 async function compare(q,n){const H=hubsIn(q);const sum=async(pool,ds)=>{let rec=0,ok=0,cod=0,w=0;for(const d of ds){const g=await dayAll(d);if(!g)continue;for(const r of pool){const x=g(r[0]);if(x&&(+x[2]||0)>0){w++;rec+=+x[2]||0;ok+=+x[3]||0;cod+=+x[5]||0}}}return{rec,ok,cod,w:ds.length?w/ds.length:0}};
   const diff=(a,b)=>{const d=b-a;return `${d>=0?'+':''}${fmt(Math.round(d*10)/10)}${a?` (${d>=0?'+':''}${(d/a*100).toFixed(1)}%)`:''}`};
-  if(/اسبوع|week/.test(n)){const days=Object.keys(META.days||{}).sort().filter(d=>!isFri(d));const last=days[days.length-1];if(!last)return 'مفيش داتا.';const t=pd(last);const a1=new Date(t);a1.setDate(t.getDate()-6);const b0=new Date(t);b0.setDate(t.getDate()-7);const a0=new Date(t);a0.setDate(t.getDate()-13);
+  if(/اسبوع|week/.test(n)&&H.length<2){const days=Object.keys(META.days||{}).sort().filter(d=>!isFri(d));const last=days[days.length-1];if(!last)return 'مفيش داتا.';const t=pd(last);const a1=new Date(t);a1.setDate(t.getDate()-6);const b0=new Date(t);b0.setDate(t.getDate()-7);const a0=new Date(t);a0.setDate(t.getDate()-13);
     const cur=days.filter(d=>d>=ymd(a1)&&d<=last),prev=days.filter(d=>d>=ymd(a0)&&d<=ymd(b0));const pool=STARS.filter(r=>!H[0]||r[2]===H[0]);const A=await sum(pool,prev),B=await sum(pool,cur);
     return `⚖️ ${H[0]||'كل الهبات'}: الأسبوع ده (${cur[0]}←${last}) مقارنة باللي فات\nاستلام: ${fmt(A.rec)} ← ${fmt(B.rec)} ، ${diff(A.rec,B.rec)}\nتسليم: ${fmt(A.ok)} ← ${fmt(B.ok)} ، ${diff(A.ok,B.ok)}\nالريت: ${pct(A.ok,A.rec)} ← ${pct(B.ok,B.rec)}\nمتوسط اللي اشتغلوا يومياً: ${A.w.toFixed(1)} ← ${B.w.toFixed(1)}\nCOD: ${fmt(Math.round(A.cod))} ← ${fmt(Math.round(B.cod))}`}
   if(H.length<2)return 'اكتب هبين للمقارنة. مثال: قارن هب مدينتي وهب الشروق\nأو: قارن الأسبوع ده باللي فات';
@@ -984,7 +1038,7 @@ function ruleQ(q,n){const all=/^(الرولز|رولز|القواعد|rules|لا
   const qw=qn.split(/[\s،,()]+/).filter(w=>w.length>2&&!/^(مكافاه|مكافات|خصم|كام|قيمه|المبلغ|بتاع|بتاعه|ايه|هي|هو|ليه|قاعده|الرولز|رولز|في|علي|على|من|بكام|بيتصرف|يتصرف|المندوب|مندوب)$/.test(w));
   const sc=RULES.filter(r=>!kind||r[0]===kind).map(r=>{const t=norm(r[2]+' '+r[3]);return[r,qw.filter(w=>t.includes(w)).length]}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   if(!sc.length)return null;const top=sc.filter(x=>x[1]===sc[0][1]).slice(0,3);return '📜 '+top.map(x=>fmtR(x[0])).join('\n\n')}
-const HELP='أقدر أرد على:\n• اسم مندوب أو رقمه أو الـ ID ← بياناته\n• "غياب هب مدينتي النهارده"\n• "هب الشروق امبارح" ← استلام وتسليم وريت\n• "خصومات أحمد محمد"\n• "المقفولين في هب شبرا"\n• "أعلى الهبات" / "أقل الهبات"\n• اسم كونتراكتور ← عدد مناديبه في كل هب\n• جداول: "جدول هبات النهارده" ، "جدول مناديب هب مدينتي" ، "جدول خصومات هب الشروق" ، "جدول كونتراكتور Pyramids"\n• حسابات: "احسب 1250 × 3 + 500" ، "15% من 4800" ، "متوسط ريت هب مدينتي الشهر ده" ، "إجمالي COD امبارح"\n• الرولز: "الرولز" ، "مكافأة الجمعة كام؟" ، "خصم الغياب" ، "لو المندوب اتأخر في الإيداع"\n• مقارنة: "قارن هب مدينتي وهب الشروق" ، "قارن الأسبوع ده باللي فات"\n• "كيرف حضور هب مدينتي" / "كيرف ريت هب الشروق" / "كيرف أحمد محمد" (ممكن تضيف: آخر أسبوع، أو من 1/12 لـ15/12)\nوممكن تكتب تاريخ زي 15/12';
+const HELP='أقدر أرد على:\n• اسم مندوب أو رقمه أو الـ ID ← بياناته\n• "غياب هب مدينتي النهارده"\n• "هب الشروق امبارح" ← استلام وتسليم وريت\n• "خصومات أحمد محمد"\n• "المقفولين في هب شبرا"\n• "أعلى الهبات" / "أقل الهبات"\n• اسم كونتراكتور ← عدد مناديبه في كل هب\n• جداول: "جدول هبات النهارده" ، "جدول مناديب هب مدينتي" ، "جدول خصومات هب الشروق" ، "جدول كونتراكتور Pyramids"\n• حسابات: "احسب 1250 × 3 + 500" ، "15% من 4800" ، "متوسط ريت هب مدينتي الشهر ده" ، "إجمالي COD امبارح"\n• الرولز: "الرولز" ، "مكافأة الجمعة كام؟" ، "خصم الغياب" ، "لو المندوب اتأخر في الإيداع"\n• مقارنة: "قارن مدينتي بالشروق الأسبوع ده" ، "قارن الأسبوع ده باللي فات"\n• الغياب: "مين غاب أكتر من مرتين الشهر ده" ، "مين غاب 3 أيام ورا بعض في شبرا" ، "التنبيهات"\n• الترتيب: "أحسن 10 مناديب في مدينتي" ، "أسوأ مناديب الشروق في التسليم"\n• "كيرف حضور هب مدينتي" / "كيرف ريت هب الشروق" / "كيرف أحمد محمد" (ممكن تضيف: آخر أسبوع، أو من 1/12 لـ15/12)\nوممكن تكتب تاريخ زي 15/12';
 const SUG=['جدول هبات النهارده','غياب هب مدينتي النهارده','كيرف حضور هب مدينتي','قارن الأسبوع ده باللي فات','مساعدة'];
 $('cbSug').innerHTML='';SUG.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>ask(s);$('cbSug').appendChild(b)});
 async function ask(q){q=q.trim();if(!q)return;restore();const nm=q.match(/^(?:اسمي|انا اسمي|ناديني|my name is|call me)\s+(.{2,20})$/i);if(nm){add(q,'u');$('cbI').value='';MEM.name=nm[1].trim();saveMem();add(`اتشرفت يا ${MEM.name} 🙌 هفتكر اسمك المرة الجاية.`,'b');return}const _keep=!/^(مساعده|مساعدة|help|انا مين|تعرفني|فاكرني)/i.test(q);add(q,'u');$('cbI').value='';try{add(await answer(q),'b')}catch(e){add('حصل خطأ: '+(e.message||e),'b')};if(_keep){MEM.last=q;saveMem()}}
