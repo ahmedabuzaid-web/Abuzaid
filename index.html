@@ -634,6 +634,12 @@ async function handleFiles(files){
   freshLine();if(CUR)render();if(HCUR)hrender();if(VIEW==='ov')ovRender();
 }
 $('fileAll').addEventListener('change',e=>{handleFiles([...e.target.files]);e.target.value=''});
+{const tok=(location.hash.match(/bzimp=([\w-]{16,})/)||[])[1];const SO='https://storage.googleapis.com';
+ if(tok&&window.opener){(async()=>{await fbReady;for(let i=0;i<60&&!(db&&ME&&STARS.length);i++)await new Promise(r=>setTimeout(r,500));
+   if(!window.EDITORS.includes((ME||'').toLowerCase()))return;let q=Promise.resolve();
+   window.addEventListener('message',e=>{if(e.origin!==SO)return;const d=e.data||{};if(d.tok!==tok||d.type!=='bzfile'||!(d.buf instanceof ArrayBuffer))return;
+     q=q.then(async()=>{await handleFiles([new File([d.buf],String(d.name||'export.xlsx'))]);const it=document.querySelector('#upList .upi');e.source.postMessage({type:'bzack',tok,name:d.name,res:it?it.textContent:''},SO)})});
+   window.opener.postMessage({type:'bzready',tok},SO)})()}}
 const dz=$('dropAll');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
 dz.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
