@@ -627,6 +627,7 @@ async function handleFiles(files){
         else if(k==='bd'){done.push(t('k_bd')+': '+fmt(await doBd(sh.A)))}
         else if(k==='tgt'){done.push(t('k_tgt')+': '+fmt(await doTargets(findTargets(sh.A)))+' hubs')}}
       if(!done.length){it.classList.add('err');s.textContent=t('unknownFile2');continue}
+      {const cur=await getDoc('meta/main').catch(()=>null);if(cur&&cur.days)META.days={...cur.days,...META.days};if(Object.keys(META.days).length<(cur&&cur.days?Object.keys(cur.days).length:0))throw new Error('meta shrink');}
       await db.doc('meta/main').set({days:META.days,stars:new Date().toISOString(),ks:KS});
       it.classList.add('ok');s.textContent='✓ '+done.join(' · ');
     }catch(e){console.error(e);it.classList.add('err');s.textContent=/denied|permission|refus|not.found/i.test(String(e))?t('denied'):t('failed')+(e.message||e)}
