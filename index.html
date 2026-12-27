@@ -355,6 +355,7 @@ function freshLine(){try{secBar()}catch(e){}
 }
 
 const WA=p=>(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)?'https://wa.me/':'https://web.whatsapp.com/send?phone=')+String(p||'').replace(/\D/g,'');
+const isBox=(name,hub)=>/^\s*box/i.test(String(hub||''))||/^\s*box/i.test(String(name||''));let BOXIDS=new Set();
 let ME=null;
 const UNL=new Set((()=>{try{return JSON.parse(localStorage.getItem('unl')||'[]')}catch(e){return[]}})());
 window.__unlock=s=>{UNL.add(s);try{localStorage.setItem('unl',JSON.stringify([...UNL]))}catch(e){}};
@@ -398,11 +399,11 @@ async function load(){
   try{
     const m=await getDoc('meta/main');if(m){META={days:m.days||{}};KS=m.ks||6}
     const parts=await Promise.all([...Array(KS).keys()].map(k=>getDoc('stars/c'+k)));
-    STARS=parts.flatMap(p=>p?.rows||[]);
+    {const raw=parts.flatMap(p=>p?.rows||[]);BOXIDS=new Set(raw.filter(r=>isBox(r[1],r[2])).map(r=>r[0]));STARS=raw.filter(r=>!BOXIDS.has(r[0]))}
     try{const tg=await getDoc('targets/main');TGT=new Map((tg?.rows||[]).map(r=>[r[0],r[1]]))}catch(e){}
     const bs=await db.collection('bd').get();const seen=new Map();
     bs.docs.map(d=>d.data()).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).forEach(d=>(d.rows||[]).forEach(r=>seen.set(bdKey(r),r)));
-    BD=[...seen.values()];
+    BD=[...seen.values()].filter(r=>!BOXIDS.has(r[0]));
   }catch(e){console.error(e)}
   clearTimeout(timer);
   {const ld=Object.keys(META.days).sort().pop(),td=ymd(today());if(ld&&!META.days[td])['from','to','hfrom','hto','ofrom'].forEach(id=>{if($(id).value===td)$(id).value=ld})}
@@ -540,7 +541,7 @@ const num=v=>{const n=parseFloat(String(v).replace(/[^\d.-]/g,''));return isNaN(
 function asStr(v){if(typeof v==='number'&&v>20000&&v<80000){const d=XLSX.SSF.parse_date_code(v);return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')} ${String(d.H).padStart(2,'0')}:${String(d.M).padStart(2,'0')}`}return String(v??'')}
 async function doStars(A){
   const h=A[0].map(String),c=n=>h.indexOf(n);const g=[...Array(KS)].map(()=>[]);
-  for(const r of A.slice(1)){const id=String(r[c('Star Id')]||'').trim();if(!id)continue;
+  for(const r of A.slice(1)){const id=String(r[c('Star Id')]||'').trim();if(!id)continue;if(isBox(r[c('Full Name')],r[c('Hub')])){BOXIDS.add(id);continue}
     g[hk(id,KS)].push([id,String(r[c('Full Name')]||'').trim(),String(r[c('Hub')]||''),String(r[c('Phone')]||''),/true/i.test(String(r[c('Is Active')]))?1:0,String(r[c('Deactivation Reason')]||'').replace(/^None$/,''),Math.round(num(r[c('Star Wallet')])),asStr(r[c('Last Deposit Date')]).slice(0,10),asStr(r[c('Joined At')]).slice(0,10),String(r[c('Contractor')]||'').trim(),asStr(r[c('Last Working Day')]).slice(0,10)])}
   const fresh=g.flat(),seen=new Set(fresh.map(r=>r[0])),td=ymd(new Date());
   const gone=STARS.filter(r=>!seen.has(r[0])).map(r=>{const x=r.slice();if(x[4]||!x[5]){x[4]=0;x[5]='Not in Stars export since '+td}return x});
@@ -549,9 +550,9 @@ async function doStars(A){
   STARS=all;return fresh.length;
 }
 async function doAtt(A){
-  const h=A[0].map(String),c=n=>h.indexOf(n),iS=c('Star ID'),iD=c('Attempt Date'),iSt=c('State'),iC=c('Cod Amount');
+  const h=A[0].map(String),c=n=>h.indexOf(n),iS=c('Star ID'),iD=c('Attempt Date'),iSt=c('State'),iC=c('Cod Amount'),iH=h.findIndex(x=>/^hub/i.test(x)),iN=h.findIndex(x=>/^star name$/i.test(x));
   const per=new Map(),dc={};
-  for(const r of A.slice(1)){const id=String(r[iS]||'').trim();if(!id)continue;const s=asStr(r[iD]);const m=s.match(/(\d{2})-(\d{2})-(\d{4}),?\s+(\d{2}):(\d{2})/);let date,tm;
+  for(const r of A.slice(1)){const id=String(r[iS]||'').trim();if(!id||BOXIDS.has(id)||isBox(iN>=0?r[iN]:'',iH>=0?r[iH]:''))continue;const s=asStr(r[iD]);const m=s.match(/(\d{2})-(\d{2})-(\d{4}),?\s+(\d{2}):(\d{2})/);let date,tm;
     if(m){date=`${m[3]}-${m[1]}-${m[2]}`;tm=m[4]+':'+m[5]}else{date=s.slice(0,10);tm=s.slice(11,16)}
     dc[date]=(dc[date]||0)+1;let o=per.get(id);if(!o){o={f:null,f0:null,n:0,ok:0,fl:0,cod:0};per.set(id,o)}
     o.n++;if(!o.f0||tm<o.f0)o.f0=tm;if(tm>='05:00'&&(!o.f||tm<o.f))o.f=tm;
@@ -565,7 +566,7 @@ async function doAtt(A){
 }
 async function doBd(A){
   const h=A[0].map(String),c=n=>h.indexOf(n);const rows=[];
-  for(const r of A.slice(1)){const id=String(r[c('Star ID')]||'').trim();if(!id)continue;
+  for(const r of A.slice(1)){const id=String(r[c('Star ID')]||'').trim();if(!id||BOXIDS.has(id)||isBox(r[c('Star Name')],r[c('Hub')]))continue;
     const s=asStr(r[c('Incident Date')]);const m=s.match(/(\d{2})-(\d{2})-(\d{4})/);const date=m?`${m[3]}-${m[2]}-${m[1]}`:s.slice(0,10);
     rows.push([id,date,/bonus/i.test(String(r[c('Type')]))?'Bonus':'Deduction',num(r[c('Amount')]),String(r[c('Reason')]||''),String(r[c('State')]||''),String(r[c('Notes')]||'').replace(/^N\/A$/,''),String(r[c('Tracking Number')]||'')])}
   {const occ=new Map();for(const r of rows){const k=r.slice(0,5).join('|')+'|'+r[7]+'|'+r[5];const n=occ.get(k)||0;occ.set(k,n+1);r[8]=n}}
