@@ -707,7 +707,7 @@ async function hrender(){
 let RANKM='att';
 document.querySelectorAll('#rankM button').forEach(b=>b.onclick=()=>{RANKM=b.dataset.m;document.querySelectorAll('#rankM button').forEach(x=>x.setAttribute('aria-pressed',x===b));rankRender()});
 function rankRender(){const noOps=SEC==='FM';let pool=HROWS.filter(o=>o.r[4]).map(o=>({...o,att:o.wd+o.ab?Math.round(o.wd/(o.wd+o.ab)*1000)/10:null}));
-  const k=RANKM;pool=k==='att'?pool.filter(o=>o.att!=null&&!noOps):pool.filter(o=>o.rate!=null&&o.rec>=20);
+  const k=RANKM;pool=k==='att'?pool.filter(o=>o.att!=null&&o.wd>0&&!noOps):pool.filter(o=>o.rate!=null&&o.rec>=20);
   const sub=k==='att'?(o=>`${o.wd} ${t('daysN')} شغل · ${o.ab} غياب`):(o=>`${fmt(o.del)} / ${fmt(o.rec)}`);
   const sec2=k==='att'?(a,b)=>b.att-a.att||b.wd-a.wd||(b.rate||0)-(a.rate||0):(a,b)=>b.rate-a.rate||b.rec-a.rec;
   const srt=pool.slice().sort(sec2);const top=srt.slice(0,10),bot=srt.slice(-10).reverse().filter(o=>!top.includes(o)||srt.length<=10);
@@ -810,7 +810,7 @@ async function ovRender(){
 async function ovAlerts(d,g,hubs,noOps,sec){const box=$('oAlert');if(!g||noOps||pd(d).getDay()===5){box.hidden=true;return}
   const wdays=Object.keys(META.days).sort().filter(x=>x<=d&&pd(x).getDay()!==5).slice(-3);
   const gs=await Promise.all(wdays.map(x=>dayAll(x)));if(VIEW!=='ov'||SEC!==sec)return;
-  const live=new Set();VIS().forEach(r=>{if(gs.some(gg=>gg&&gg(r[0])))live.add(r[2])});const streak=wdays.length<3?[]:VIS().filter(r=>r[4]&&live.has(r[2])&&(!r[8]||r[8]<=wdays[0])&&gs.every(gg=>gg&&!gg(r[0])));
+  const live=new Set();VIS().forEach(r=>{if(gs.some(gg=>gg&&gg(r[0])))live.add(r[2])});const pw=Object.keys(META.days).sort().filter(x=>x<wdays[0]&&pd(x).getDay()!==5).slice(-10);const pg=await Promise.all(pw.map(x=>dayAll(x)));if(VIEW!=='ov'||SEC!==sec)return;const streak=wdays.length<3?[]:VIS().filter(r=>r[4]&&live.has(r[2])&&pg.some(gg=>gg&&gg(r[0]))&&(!r[8]||r[8]<=wdays[0])&&gs.every(gg=>gg&&!gg(r[0])));
   const low=hubs.filter(o=>o.act>=10).map(o=>({...o,att:Math.round(o.wk/o.act*1000)/10})).filter(o=>o.att<85&&o.wk>0).sort((a,b)=>a.att-b.att);
   if(!streak.length&&!low.length){box.hidden=true;return}box.hidden=false;
   $('oAlertS').textContent=`${fmt(streak.length)} مندوب غايب 3 أيام ورا بعض · ${fmt(low.length)} HUB حضورها تحت 85%`;
@@ -973,24 +973,25 @@ async function aggQ(q,n,hub){const ds=rangeFor(q);if(!ds.length)return `مفيش
 async function absCounts(ds,pool){const M=new Map(pool.map(r=>[r[0],{r,ab:0,wd:0,rec:0,ok:0}]));for(const d of ds){if(isFri(d))continue;const g=await dayAll(d);if(!g)continue;
   for(const o of M.values()){const x=g(o.r[0]);if(x&&(+x[2]||0)>0){o.wd++;o.rec+=+x[2]||0;o.ok+=+x[3]||0}else if(isAct(o.r)&&(!o.r[8]||d>=o.r[8]))o.ab++}}return[...M.values()]}
 const NUMW={'مره':1,'مرة':1,'مرتين':2,'تلات':3,'ثلاث':3,'تلاته':3,'اربع':4,'اربعه':4,'خمس':5,'خمسه':5};
+async function recentW(before){const pw=Object.keys(META.days||{}).sort().filter(x=>x<before&&!isFri(x)).slice(-10);const pg=await Promise.all(pw.map(x=>dayAll(x)));return r=>pg.some(g=>g&&g(r[0]))}
 async function smart(q,n){const hub=findHub(q);const where=hub?' في '+hub:'';
   if(/تنبيه|تنبيهات|alert|تحت\s*85|اقل من\s*85/.test(n)){const days=Object.keys(META.days||{}).sort().filter(x=>!isFri(x));const w3=days.slice(-3);if(w3.length<3)return 'مفيش أيام كفاية.';const gs=await Promise.all(w3.map(x=>dayAll(x)));
-    const pool=STARS.filter(r=>isAct(r)&&secOf(r)!=='FM'&&(!hub||r[2]===hub)&&(!r[8]||r[8]<=w3[0]));const live=new Set();STARS.forEach(r=>{if(gs.some(g=>g&&g(r[0])))live.add(r[2])});const st=pool.filter(r=>live.has(r[2])&&gs.every(g=>g&&!g(r[0])));
+    const pool=STARS.filter(r=>isAct(r)&&secOf(r)!=='FM'&&(!hub||r[2]===hub)&&(!r[8]||r[8]<=w3[0]));const live=new Set();STARS.forEach(r=>{if(gs.some(g=>g&&g(r[0])))live.add(r[2])});const rw=await recentW(w3[0]);const st=pool.filter(r=>live.has(r[2])&&rw(r)&&gs.every(g=>g&&!g(r[0])));
     const g=gs[2];const H=new Map();STARS.filter(r=>isAct(r)&&secOf(r)!=='FM').forEach(r=>{const o=H.get(r[2])||{a:0,w:0};o.a++;if(g(r[0]))o.w++;H.set(r[2],o)});
     const low=[...H].filter(([h,o])=>o.a>=10&&o.w>0&&o.w/o.a<.85&&(!hub||h===hub)).map(([h,o])=>[h,(o.w/o.a*100).toFixed(1)+'%',o.w+'/'+o.a]).sort((a,b)=>parseFloat(a[1])-parseFloat(b[1]));
     return{text:`🔔 تنبيهات${where} (آخر 3 أيام شغل: ${w3.join('، ')})\n🚨 غايبين 3 أيام ورا بعض: ${st.length}\n📉 HUB حضورها تحت 85% يوم ${w3[2]}: ${low.length}`+(low.length?'\n'+low.slice(0,15).map(x=>`• ${x[0]}: ${x[1]}`).join('\n'):''),...tbl(['المندوب','الـ HUB','الموبايل'],st.slice(0,300).map(r=>[r[1],r[2],r[3]||'']))}}
   if(/ورا بعض|متتالي|متتاليه|على التوالي|متواصل/.test(n)&&/غاب|غياب|غايب|absent/.test(n)){const k=+((q.match(/(\d+)\s*(يوم|ايام|أيام)/)||[])[1])||3;const days=Object.keys(META.days||{}).sort().filter(x=>!isFri(x));const wk=days.slice(-k);if(wk.length<k)return 'مفيش أيام كفاية.';
-    const gs=await Promise.all(wk.map(x=>dayAll(x)));const live=new Set();STARS.forEach(r=>{if(gs.some(g=>g&&g(r[0])))live.add(r[2])});const st=STARS.filter(r=>isAct(r)&&live.has(r[2])&&(!hub||r[2]===hub)&&(!r[8]||r[8]<=wk[0])&&gs.every(g=>g&&!g(r[0])));
+    const gs=await Promise.all(wk.map(x=>dayAll(x)));const live=new Set();STARS.forEach(r=>{if(gs.some(g=>g&&g(r[0])))live.add(r[2])});const rw=await recentW(wk[0]);const st=STARS.filter(r=>isAct(r)&&live.has(r[2])&&rw(r)&&(!hub||r[2]===hub)&&(!r[8]||r[8]<=wk[0])&&gs.every(g=>g&&!g(r[0])));
     if(!st.length)return `مفيش حد غايب ${k} أيام ورا بعض${where} 👍`;return{text:`🚨 غايبين ${k} أيام ورا بعض${where} (${wk[0]} لـ ${wk[k-1]}): ${st.length}`,...tbl(['المندوب','الـ HUB','الموبايل'],st.slice(0,300).map(r=>[r[1],r[2],r[3]||'']))}}
   if(/غاب|غياب|غايب|absent/.test(n)&&/اكتر من|اكثر من|more than|\d+\s*(مرات|مره|ايام|أيام)|مرتين|الاكتر غياب|اكتر غياب|متكرر/.test(n)){const ds=rangeFor(/اسبوع|week|من\s*\d|امبارح|النهارده/.test(n)?q:q+' الشهر');if(!ds.length)return 'مفيش داتا للفترة دي.';
     let th=0;const m=n.match(/(?:اكتر|اكثر|more)\s*من\s*(\d+|\S+)/);if(m)th=+m[1]||NUMW[m[1]]||0;else{const m2=n.match(/(\d+)\s*(مرات|مره|ايام|أيام)/);if(m2)th=+m2[1]-1}
-    const rows0=(await absCounts(ds,STARS.filter(r=>isAct(r)&&secOf(r)!=='FM'&&(!hub||r[2]===hub))));const lv=new Set(rows0.filter(o=>o.wd>0).map(o=>o.r[2]));const rows=rows0.filter(o=>o.ab>th&&lv.has(o.r[2])).sort((a,b)=>b.ab-a.ab);
+    const rows0=(await absCounts(ds,STARS.filter(r=>isAct(r)&&secOf(r)!=='FM'&&(!hub||r[2]===hub))));const lv=new Set(rows0.filter(o=>o.wd>0).map(o=>o.r[2]));const rows=rows0.filter(o=>o.ab>th&&o.wd>0&&lv.has(o.r[2])).sort((a,b)=>b.ab-a.ab);
     const per=`من ${ds[0]} لـ ${ds[ds.length-1]}`;if(!rows.length)return `مفيش حد غاب أكتر من ${th} ${th===1?'مرة':'مرات'}${where}، ${per} 👍`;
     return{text:`📋 غابوا${th?' أكتر من '+th+(th===1?' مرة':' مرات'):''}${where}، ${per}: ${rows.length} مندوب`,...tbl(['المندوب','الـ HUB','أيام الغياب','أيام الشغل','الموبايل'],rows.slice(0,300).map(o=>[o.r[1],o.r[2],o.ab,o.wd,o.r[3]||'']))}}
   if(/(احسن|افضل|اعلي|اسوا|اوحش|اقل|top|best|worst)/.test(n)&&/مناديب|مندوب|stars|ستارز/.test(n)){if(!hub)return 'قولي اسم الـ HUB. مثال: أحسن 10 مناديب في مدينتي الشهر ده';
     const ds=rangeFor(/اسبوع|week|من\s*\d|امبارح|النهارده/.test(n)?q:q+' الشهر');if(!ds.length)return 'مفيش داتا.';const N=+((q.match(/\b(\d{1,2})\b/)||[])[1])||10;const byRate=/ريت|تسليم|rate/.test(n);const low=/اسوا|اوحش|اقل|worst/.test(n);
     let arr=(await absCounts(ds,STARS.filter(r=>r[2]===hub&&isAct(r)))).map(o=>({...o,att:o.wd+o.ab?o.wd/(o.wd+o.ab)*100:null,rate:o.rec?o.ok/o.rec*100:null}));
-    arr=byRate?arr.filter(o=>o.rec>=20):arr.filter(o=>o.att!=null);const k=byRate?'rate':'att';arr.sort((a,b)=>b[k]-a[k]||b.wd-a.wd);if(low)arr.reverse();
+    arr=byRate?arr.filter(o=>o.rec>=20):arr.filter(o=>o.att!=null&&o.wd>0);const k=byRate?'rate':'att';arr.sort((a,b)=>b[k]-a[k]||b.wd-a.wd);if(low)arr.reverse();
     return{text:`${low?'⚠️ أسوأ':'🏆 أحسن'} ${N} مناديب في ${hub} في ${byRate?'نسبة التسليم':'الحضور'}، من ${ds[0]} لـ ${ds[ds.length-1]}`,...tbl(['#','المندوب','الحضور','أيام الشغل','الغياب','الريت'],arr.slice(0,N).map((o,i)=>[i+1,o.r[1],o.att==null?'-':o.att.toFixed(1)+'%',o.wd,o.ab,o.rate==null?'-':o.rate.toFixed(1)+'%']))}}
   return null}
 function hubsIn(q){let n=norm(q);const found=[];const parts=n.split(/\s+(?:و|vs|مع|ب)\s*|\s+و(?=\S)/);for(const p of parts){const h=findHub(p);if(h&&!found.includes(h))found.push(h)}return found}
