@@ -398,7 +398,9 @@ async function load(){
     bs.docs.map(d=>d.data()).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).forEach(d=>(d.rows||[]).forEach(r=>seen.set(bdKey(r),r)));
     BD=[...seen.values()];
   }catch(e){console.error(e)}
-  clearTimeout(timer);freshLine();
+  clearTimeout(timer);
+  {const ld=Object.keys(META.days).sort().pop(),td=ymd(today());if(ld&&!META.days[td])['from','to','hfrom','hto','ofrom'].forEach(id=>{if($(id).value===td)$(id).value=ld})}
+  freshLine();if(VIEW==='ov')ovRender();if(CUR)render();
   const ed=window.EDITORS.map(x=>x.toLowerCase()).includes((ME||'').toLowerCase());$('upBtn').hidden=!ed;if(!ed)$('up').hidden=true;
 }
 
