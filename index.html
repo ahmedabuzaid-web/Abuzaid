@@ -583,10 +583,12 @@ async function doStars(A){
   KS=await putChunks('stars/c',all,'',{at:new Date().toISOString()},Math.max(6,Math.ceil(all.length/900)));
   STARS=all;return fresh.length;
 }
-async function doAtt(A){
+async function doAtt(A,fn){
   const h=A[0].map(String),c=n=>h.indexOf(n),iS=c('Star ID'),iD=c('Attempt Date'),iSt=c('State'),iC=c('Cod Amount'),iH=h.findIndex(x=>/^hub/i.test(x)),iN=h.findIndex(x=>/^star name$/i.test(x));
+  const pdt=r=>{const s=asStr(r[iD]);const m=s.match(/(\d{2})-(\d{2})-(\d{4}),?\s+(\d{2}):(\d{2})/);return m?[`${m[3]}-${m[1]}-${m[2]}`,m[4]+':'+m[5]]:[s.slice(0,10),s.slice(11,16)]};
+  const fm=String(fn||'').match(/(\d{4}-\d{2}-\d{2})/),want=fm&&A.slice(1).some(r=>pdt(r)[0]===fm[1])?fm[1]:null;
   const per=new Map(),dc={};
-  for(const r of A.slice(1)){const id=String(r[iS]||'').trim();if(!id||BOXIDS.has(id)||isBox(iN>=0?r[iN]:'',iH>=0?r[iH]:''))continue;const s=asStr(r[iD]);const m=s.match(/(\d{2})-(\d{2})-(\d{4}),?\s+(\d{2}):(\d{2})/);let date,tm;
+  for(const r of A.slice(1)){if(want&&pdt(r)[0]!==want)continue;const id=String(r[iS]||'').trim();if(!id||BOXIDS.has(id)||isBox(iN>=0?r[iN]:'',iH>=0?r[iH]:''))continue;const s=asStr(r[iD]);const m=s.match(/(\d{2})-(\d{2})-(\d{4}),?\s+(\d{2}):(\d{2})/);let date,tm;
     if(m){date=`${m[3]}-${m[1]}-${m[2]}`;tm=m[4]+':'+m[5]}else{date=s.slice(0,10);tm=s.slice(11,16)}
     dc[date]=(dc[date]||0)+1;let o=per.get(id);if(!o){o={f:null,f0:null,n:0,ok:0,fl:0,cod:0};per.set(id,o)}
     o.n++;if(!o.f0||tm<o.f0)o.f0=tm;if(tm>='05:00'&&(!o.f||tm<o.f))o.f=tm;
@@ -624,7 +626,7 @@ async function handleFiles(files){
     await new Promise(r=>setTimeout(r,30));
     try{const sheets=await readBook(f);const done=[];
       for(const sh of sheets){const k=kindOf(sh.A);if(!k)continue;s.textContent=t('saving')+' '+t('k_'+k)+'…';
-        if(k==='att'){const[d,n]=await doAtt(sh.A);done.push(t('k_att')+': '+d+' · '+fmt(n))}
+        if(k==='att'){const[d,n]=await doAtt(sh.A,f.name);done.push(t('k_att')+': '+d+' · '+fmt(n))}
         else if(k==='stars'){done.push(t('k_stars')+': '+fmt(await doStars(sh.A)))}
         else if(k==='bd'){done.push(t('k_bd')+': '+fmt(await doBd(sh.A)))}
         else if(k==='tgt'){done.push(t('k_tgt')+': '+fmt(await doTargets(findTargets(sh.A)))+' hubs')}}
