@@ -168,6 +168,11 @@ button{cursor:pointer}
     <section class="panel"><div class="ph"><div class="ttl"><i class="ti ti-clock-exclamation" aria-hidden="true"></i><h3 data-t="wLate">Latest average route time</h3></div></div><div class="pb" id="wLate"></div></section>
     <section class="panel"><div class="ph"><div class="ttl"><i class="ti ti-wallet" aria-hidden="true"></i><h3 data-t="wWal">Largest wallets not deposited</h3></div></div><div class="pb" id="wWal"></div></section>
   </div>
+  <section class="panel" id="wkP" style="margin-bottom:16px"><div class="ph" style="padding-bottom:10px"><div class="ttl"><i class="ti ti-arrows-diff" aria-hidden="true"></i><h3>الأسبوع ده قصاد اللي فات</h3></div><small id="wkS"></small></div><div class="pb" id="wkB" style="padding-top:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px"></div></section>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px">
+  <section class="panel"><div class="ph" style="padding-bottom:10px"><div class="ttl"><i class="ti ti-user-plus" aria-hidden="true"></i><h3>مناديب جداد</h3></div><div class="seg" id="nwM"><button type="button" data-m="w" aria-pressed="false">الأسبوع</button><button type="button" data-m="m" aria-pressed="true">الشهر</button></div></div><div class="pb" id="nwB" style="padding-top:0;max-height:340px;overflow:auto"></div></section>
+  <section class="panel"><div class="ph" style="padding-bottom:10px"><div class="ttl"><i class="ti ti-user-question" aria-hidden="true"></i><h3>مناديب مختفيين</h3></div><small id="gsS" style="color:var(--mute)">Active ومشتغلوش من 14 يوم أو أكتر</small></div><div class="pb" id="gsB" style="padding-top:0;max-height:340px;overflow:auto"></div></section>
+  </div>
   <section class="panel" id="rankP" style="margin-bottom:16px"><div class="ph" style="padding-bottom:12px;flex-wrap:wrap"><div class="ttl"><i class="ti ti-trophy" aria-hidden="true"></i><h3>ترتيب المناديب</h3></div><div class="seg" id="rankM" style="margin-inline-start:auto"><button type="button" data-m="att" aria-pressed="true">الحضور</button><button type="button" data-m="rate" aria-pressed="false">نسبة التسليم</button></div></div><div class="pb" style="padding-top:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px"><div><b style="display:block;margin-bottom:6px;color:var(--ok)">🏆 أحسن 10</b><div id="rankTop"></div></div><div><b style="display:block;margin-bottom:6px;color:var(--bad)">⚠️ أسوأ 10</b><div id="rankBot"></div></div></div></section>
   <section class="panel"><div class="ph" style="padding-bottom:14px;flex-wrap:wrap"><div class="ttl"><i class="ti ti-users" aria-hidden="true"></i><h3 data-t="hstarsT">Stars</h3></div><button class="btn" id="copyAbs" type="button" hidden style="margin-inline-start:auto;margin-inline-end:8px"><i class="ti ti-copy" aria-hidden="true"></i><span data-t="copyAbs">Copy absent numbers</span></button><div class="seg" id="hfilt"><button type="button" data-f="all" aria-pressed="true" data-t="fAll">All</button><button type="button" data-f="w" aria-pressed="false" data-t="worked">Worked</button><button type="button" data-f="a" aria-pressed="false" data-t="absent">Absent</button><button type="button" data-f="b" aria-pressed="false" data-t="blocked">Blocked</button></div></div>
     <button class="tog" type="button" data-tg="hBody" data-lb="lbStars" aria-expanded="false" aria-controls="hBody"><i class="ti ti-chevron-down" aria-hidden="true"></i><span></span></button><div class="scroll" id="hBody" hidden><table class="sortable"><thead><tr><th data-k="1" data-t="cStar">Star</th><th data-k="g2" id="g2h">Hub</th><th data-k="st" data-t="cDay">Status</th><th data-k="wd" data-t="kDays">Working days</th><th data-k="ab" data-t="kAbs">Absences</th><th data-k="rt" data-t="cRoute">Route time</th><th data-k="rec" data-t="cRec">Received</th><th data-k="del" data-t="cDel">Delivered</th><th data-k="rate" data-t="cRate">Rate</th></tr></thead><tbody id="hrows"></tbody></table></div>
@@ -686,7 +691,7 @@ async function hrender(){
   const pts=[];all.forEach(d=>{const g=getters[d];if(!g||pd(d).getDay()===5)return;let w=0,n=0;roster.forEach(r=>{if(!r[4]||(r[8]&&d<r[8]))return;n++;if(g(r[0]))w++});if(n)pts.push({d,v:Math.round(w/n*100)})});
   $('hattSub').textContent=pts.length?pts[pts.length-1].v+'%':'';
   lineChart($('hatt'),pts,180);
-  hTable();rankRender();
+  hTable();rankRender();HX={roster,getters};hubExtras();
   /* breakdown by the other dimension */
   const B=new Map();
   HROWS.forEach(o=>{const k=o.r[GK2]||'—';let b=B.get(k);if(!b){b={name:k,act:0,wd:0,abs:0,rec:0,del:0,mins:[],late:0,wal:0};B.set(k,b)}
@@ -707,7 +712,34 @@ async function hrender(){
   $('wWal').innerHTML=li(HROWS.filter(o=>o.r[6]>0).sort((a,b)=>b.r[6]-a.r[6]).slice(0,5),o=>fmt(o.r[6])+' '+t('egp'),'var(--warn)');
   ['wAbs','wLate','wWal'].forEach(id=>$(id).querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{const r=STARS.find(s=>s[0]===el.dataset.id);if(r){go('star');pick(r)}}));
 }
-let RANKM='att';
+let RANKM='att',NWM='m',HX=null;
+document.querySelectorAll('#nwM button').forEach(b=>b.onclick=()=>{NWM=b.dataset.m;document.querySelectorAll('#nwM button').forEach(x=>x.setAttribute('aria-pressed',x===b));hubExtras()});
+function hubExtras(){if(!HX)return;const{roster,getters}=HX;const noOps=SEC==='FM';
+  const days=Object.keys(META.days).sort();const wdays=days.filter(d=>pd(d).getDay()!==5);const last=days[days.length-1];if(!last){return}
+  const G=d=>getters[d]||null;const sh=(d,n)=>{const t=pd(d);t.setDate(t.getDate()+n);return ymd(t)};
+  /* week vs previous */
+  const cur=wdays.filter(d=>d>sh(last,-7)&&d<=last),prev=wdays.filter(d=>d>sh(last,-14)&&d<=sh(last,-7));
+  const agg=ds=>{let w=0,exp=0,rec=0,del=0,n=0;ds.forEach(d=>{const g=G(d);if(!g)return;n++;roster.forEach(r=>{const x=g(r[0]);if(x){w++;rec+=x[2];del+=x[3]}if(r[4]&&(!r[8]||d>=r[8])){exp++}})});return{n,w:n?w/n:0,att:exp?w/exp*100:null,rec,del,rate:rec?del/rec*100:null}};
+  const A=agg(prev),B=agg(cur);const fd=d=>d?d.slice(8)+'/'+d.slice(5,7):'';
+  $('wkS').textContent=cur.length&&prev.length?`${fd(cur[0])}–${fd(cur[cur.length-1])} قصاد ${fd(prev[0])}–${fd(prev[prev.length-1])}`:'';
+  const card=(lab,a,b,unit,dec)=>{if(a==null||b==null)return `<div class="panel k"><div class="h"><span>${esc(lab)}</span></div><b>—</b></div>`;const d=b-a,up=d>=0,col=Math.abs(d)<(unit==='%'?.5:1)?'var(--mute)':up?'var(--ok)':'var(--bad)';
+    const f=v=>unit==='%'?v.toFixed(1)+'%':fmt(Math.round(v));return `<div class="panel k"><div class="h"><span>${esc(lab)}</span></div><b>${f(b)}</b><small style="color:${col};font-weight:600">${up?'▲':'▼'} ${unit==='%'?Math.abs(d).toFixed(1)+' نقطة':fmt(Math.abs(Math.round(d)))+(a?' ('+Math.abs(d/a*100).toFixed(1)+'%)':'')}</small><small>الأسبوع اللي فات: ${f(a)}</small></div>`};
+  $('wkB').innerHTML=prev.length&&cur.length?[card('شغالين في اليوم',A.w,B.w),noOps?'':card('نسبة الحضور',A.att,B.att,'%'),card('استلم',A.rec,B.rec),card('سلّم',A.del,B.del),card('نسبة التسليم',A.rate,B.rate,'%')].join(''):`<p style="color:var(--mute);margin:0">${esc(t('none'))}</p>`;
+  /* new stars */
+  const from=NWM==='w'?sh(last,-6):last.slice(0,8)+'01';
+  const nw=roster.filter(r=>r[8]&&r[8]>=from&&r[8]<=last).map(r=>{const ds=wdays.filter(d=>d>=r[8]&&d<=last&&G(d));let wd=0,lastW=null;ds.forEach(d=>{if(G(d)(r[0])){wd++;lastW=d}});
+    const tail=ds.slice(-3);const stop=ds.length>=3&&tail.every(d=>!G(d)(r[0]));const pc=ds.length?wd/ds.length*100:0;
+    const st=!r[4]?['مقفول','var(--mute)']:!wd?['ما اشتغلش','var(--bad)']:stop?['وقف','var(--bad)']:pc>=70?['منتظم','var(--ok)']:['متقطع','var(--warn)'];return{r,wd,n:ds.length,lastW,st}}).sort((a,b)=>b.r[8].localeCompare(a.r[8]));
+  const cnt=k=>nw.filter(o=>o.st[0]===k).length;
+  $('nwB').innerHTML=nw.length?`<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;margin-bottom:8px"><span>${nw.length} جديد</span><span style="color:var(--ok)">منتظم ${cnt('منتظم')}</span><span style="color:var(--warn)">متقطع ${cnt('متقطع')}</span><span style="color:var(--bad)">وقف ${cnt('وقف')+cnt('ما اشتغلش')}</span></div>`+nw.map(o=>`<div class="bdi" data-id="${esc(o.r[0])}" style="cursor:pointer"><div><div>${esc(o.r[1])}</div><small>انضم ${esc(fd(o.r[8]))} · اشتغل ${o.wd} من ${o.n} يوم${o.lastW?' · آخر يوم '+esc(fd(o.lastW)):''}</small></div><b style="color:${o.st[1]};white-space:nowrap">${esc(o.st[0])}</b></div>`).join(''):`<p style="color:var(--mute);margin:0;font-size:13px">مفيش مناديب جداد في الفترة دي</p>`;
+  /* ghosts: active, no work in last 14 days */
+  const win=days.filter(d=>d>sh(last,-14)&&d<=last);
+  const lw=r=>{for(let i=days.length-1;i>=0;i--){const g=G(days[i]);if(g&&g(r[0]))return days[i]}return null};
+  const gh=roster.filter(r=>r[4]&&(!r[8]||r[8]<=sh(last,-14))&&win.every(d=>!G(d)||!G(d)(r[0]))).map(r=>({r,l:lw(r)||r[10]||null})).sort((a,b)=>String(b.l||'').localeCompare(String(a.l||'')));
+  $('gsS').textContent=`${gh.length} مندوب · Active ومشتغلوش من 14 يوم أو أكتر`;
+  $('gsB').innerHTML=gh.length?gh.map(o=>`<div class="bdi" data-id="${esc(o.r[0])}" style="cursor:pointer"><div><div>${esc(o.r[1])}</div><small>${o.l?'آخر يوم شغل '+esc(String(o.l).slice(0,10)):'ما اشتغلش من بداية الداشبورد'}${o.r[3]?' · '+esc(o.r[3]):''}</small></div>${o.r[3]?`<a class="wal" href="${esc(WA(o.r[3]))}" target="wa" rel="noopener" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>`:''}</div>`).join(''):`<p style="color:var(--mute);margin:0;font-size:13px">مفيش 👍</p>`;
+  ['nwB','gsB'].forEach(id=>{$(id).querySelectorAll('a.wal').forEach(a=>a.onclick=e=>e.stopPropagation());$(id).querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{const r=STARS.find(x=>x[0]===el.dataset.id);if(r){go('star');pick(r)}})});
+}
 document.querySelectorAll('#rankM button').forEach(b=>b.onclick=()=>{RANKM=b.dataset.m;document.querySelectorAll('#rankM button').forEach(x=>x.setAttribute('aria-pressed',x===b));rankRender()});
 function rankRender(){const noOps=SEC==='FM';let pool=HROWS.filter(o=>o.r[4]).map(o=>({...o,att:o.wd+o.ab?Math.round(o.wd/(o.wd+o.ab)*1000)/10:null}));
   const k=RANKM;pool=k==='att'?pool.filter(o=>o.att!=null&&o.wd>0&&!noOps):pool.filter(o=>o.rate!=null&&o.rec>=20);
