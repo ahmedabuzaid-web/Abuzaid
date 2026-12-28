@@ -990,7 +990,47 @@ async function skillQ(q,n){
   const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const byId=new Map(STARS.map(r=>[r[0],r]));
   const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
   const stat=async d=>{const g=await dayAll(d);if(!g)return null;let w=0,rec=0,ok=0,fl=0,cod=0;const H=new Map();for(const r of STARS){if(!inH(r))continue;const x=g(r[0]);if(!x)continue;w++;rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;cod+=+x[5]||0;const o=H.get(r[2])||{rec:0,ok:0};o.rec+=+x[2]||0;o.ok+=+x[3]||0;H.set(r[2],o)}return{d,g,w,rec,ok,fl,cod,H,rt:rec?ok/rec*100:0}};
-  const SKILLS='🧰 مهارات بوصلة:\n1. 📋 تقرير اليوم ← "تقرير" أو "تقرير مدينتي"\n2. 📈 الترند ← "ترند الشروق" (الريت آخر 7 أيام)\n3. 🚨 محتاجين متابعة ← "مين محتاج متابعة في شبرا"\n4. 💬 رسالة واتساب ← "رسالة غياب لمدينتي" أو "رسالة لـ اسم المندوب"\n5. 🎯 مين يكمل التارجت ← "كام تسليم ناقص مدينتي توصل 90%"\n6. 🔎 لقطة مندوب ← "لقطة اسم المندوب" (آخر 7 أيام)';
+  const dAll=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const lastD=dAll[dAll.length-1];
+  const tm=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};const hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.round(x%60)).padStart(2,'0');
+  const isStarQ=()=>{const f=findStars(q);return f.length>0&&f.length<=3&&!hub?f:null};
+  // A) التأخير في الخروج / متوسط وقت الخروج
+  if(/(اتاخر|متاخر|اتأخر|متأخر|تاخير|تأخير|بيتاخر|لييت|late).{0,15}(خروج|يخرج|بيخرج|خرج|نزول|ينزل|الطلعه|الروت)|(خروج|يخرج|بيخرجوا|خرجوا|الروت).{0,15}(متاخر|متأخر|بدري|late)|(متوسط|معاد|ميعاد|وقت|الساعه كام).{0,12}(خروج|الخروج|بيخرجوا|الروت|يخرج)/.test(n)){
+    const d=pickDate(q)||lastD;const g=await dayAll(d);if(!g)return `مفيش داتا ليوم ${d}.`;const thr=(()=>{const m=n.match(/بعد\s*(\d{1,2})(?::(\d{2}))?/);return m?(+m[1])*60+(+(m[2]||0)):11*60})();
+    const L=[];let sum=0,c=0;const H=new Map();for(const r of STARS){if(!inH(r))continue;const x=g(r[0]);if(!x)continue;const t=tm(x[1]);if(t==null||t<300)continue;sum+=t;c++;const o=H.get(r[2])||{s:0,c:0,late:0};o.s+=t;o.c++;if(t>=thr)o.late++;H.set(r[2],o);if(t>=thr)L.push([r,t])}
+    if(!c)return `مفيش أوقات خروج متسجلة${W} يوم ${d}.`;
+    if(/متوسط|معاد|ميعاد|وقت|الساعه كام/.test(n)&&!/اتاخر|متاخر|اتأخر|متأخر|تاخير|تأخير/.test(n)){
+      let t=`🕘 متوسط وقت أول محاولة${W||' (كل الفروع)'} يوم ${d}: ${hm(sum/c)} (${c} مندوب)`;
+      if(!hub){const arr=[...H].filter(([,o])=>o.c>=10).map(([h,o])=>[h,o.s/o.c]).sort((a,b)=>b[1]-a[1]);t+=`\n\nأتأخر الفروع:\n`+arr.slice(0,7).map(([h,v],i)=>`${i+1}. ${h}: ${hm(v)}`).join('\n')+`\n\nأبدر الفروع:\n`+arr.slice(-5).reverse().map(([h,v],i)=>`${i+1}. ${h}: ${hm(v)}`).join('\n')}
+      return t}
+    L.sort((a,b)=>b[1]-a[1]);let t=`⏰ مناديب أول محاولة ليهم بعد ${hm(thr)}${W} يوم ${d}: ${L.length} من ${c} (متوسط الخروج ${hm(sum/c)})\n`+L.slice(0,25).map(([r,v],i)=>`${i+1}. ${r[1]} (${r[2]}): ${hm(v)}`).join('\n');
+    if(!hub){const arr=[...H].filter(([,o])=>o.c>=10).map(([h,o])=>[h,o.late,o.late/o.c*100]).sort((a,b)=>b[1]-a[1]);t+=`\n\nأكتر فروع فيها تأخير:\n`+arr.slice(0,7).map(([h,l,p],i)=>`${i+1}. ${h}: ${l} (${p.toFixed(0)}%)`).join('\n')}
+    return t+`\n\nتقدر تغيّر الحد: "مين خرج بعد 10:30 في مدينتي"`}
+  // B) ملخص/إجمالي الشهر
+  if(/(اجمالي|ملخص|حصيله|حصيلة|مجمل|خلاصه).{0,10}(الشهر|شهر)|(الشهر ده|الشهر|شهر \d+).{0,6}(كله|كامل|اجمالي)/.test(n)||(/اجمالي/.test(n)&&hub&&/الشهر/.test(n))){
+    const mon=(pickDate(q)||lastD).slice(0,7);const ds=dAll.filter(d=>d.startsWith(mon));if(!ds.length)return `مفيش داتا لشهر ${mon}.`;let rec=0,ok=0,fl=0,cod=0,w=0;const seen=new Set();
+    for(const d of ds){const g=await dayAll(d);if(!g)continue;for(const r of STARS){if(!inH(r))continue;const x=g(r[0]);if(!x)continue;w++;seen.add(r[0]);rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;cod+=+x[5]||0}}
+    return `📅 ملخص ${mon}${W||' (كل الفروع)'} (${ds.length} يوم شغل):\n👥 متوسط الشغالين في اليوم: ${fmt(w/ds.length)} • اشتغل ولو يوم: ${fmt(seen.size)}\n📦 استلام ${fmt(rec)} • تسليم ${fmt(ok)} • فشل ${fmt(fl)}\n✅ الريت ${rec?(ok/rec*100).toFixed(1):0}%\n💵 الكاش ${fmt(cod)} ج\n📈 متوسط التسليم في اليوم: ${fmt(ok/ds.length)}`}
+  // C) أيام الشغل
+  if(/(كام|عدد)\s*(يوم|ايام).{0,10}(اشتغل|شغل|حضر|حضور)|(اشتغل|اشتغلوا|حضر|حضروا).{0,10}(كام|عدد)\s*(يوم|ايام)|ايام (الشغل|الحضور)/.test(n)){
+    const mon=(pickDate(q)||lastD).slice(0,7);const ds=dAll.filter(d=>d.startsWith(mon));const gs=[];for(const d of ds){const g=await dayAll(d);if(g)gs.push(g)}
+    const one=isStarQ()||(()=>{const f=findStars(q);return f.length===1?f:null})();
+    if(one){const r=one[0];const c=gs.filter(g=>g(r[0])).length;return `📆 ${r[1]} (${r[2]}) اشتغل ${c} يوم من ${gs.length} يوم شغل في ${mon} (${gs.length?(c/gs.length*100).toFixed(0):0}%).`}
+    const L=STARS.filter(r=>inH(r)&&act(r)).map(r=>[r,gs.filter(g=>g(r[0])).length]);if(!L.length)return 'مفيش مناديب.';const avg=L.reduce((a,x)=>a+x[1],0)/L.length;
+    const low=/اقل|قليل|اسوا/.test(n);L.sort((a,b)=>low?a[1]-b[1]:b[1]-a[1]);
+    return `📆 أيام الشغل في ${mon}${W} (${gs.length} يوم شغل): متوسط ${avg.toFixed(1)} يوم للمندوب\n${low?'أقل':'أكتر'} المناديب:\n`+L.slice(0,15).map(([r,c],i)=>`${i+1}. ${r[1]}${hub?'':' ('+r[2]+')'}: ${c} يوم`).join('\n')}
+  // D) محفظة فوق رقم
+  if(/(محفظ|محافظ|wallet|فلوس).{0,20}(فوق|اكتر من|اكبر من|اعلي من|تعدي|>)\s*([\d,]+)/.test(n)){
+    const v=+(n.match(/(فوق|اكتر من|اكبر من|اعلي من|تعدي|>)\s*([\d,]+)/)[2].replace(/,/g,''));const L=STARS.filter(r=>inH(r)&&(+r[6]||0)>v).sort((a,b)=>b[6]-a[6]);
+    if(!L.length)return `مفيش مناديب محفظتهم فوق ${fmt(v)} ج${W}.`;const tot=L.reduce((a,r)=>a+(+r[6]||0),0);
+    return `💰 مناديب محفظتهم فوق ${fmt(v)} ج${W}: ${L.length} (الإجمالي ${fmt(tot)} ج)\n`+L.slice(0,25).map((r,i)=>`${i+1}. ${r[1]}${hub?'':' ('+r[2]+')'}: ${fmt(+r[6])} ج ، ${r[3]||''}`).join('\n')}
+  // E) العربيات / نوع المركبة
+  if(/عربيات|عربيه|عربية|مركب|vehicle|موتوسيكل|موتسيكل|موتو|بايك|bike|عجل|فان|van|سيدان|sedan|ماشي|walking|تروسيكل|نقل/.test(n)&&!/خصم|بونص|رولز/.test(n)){
+    const pool=STARS.filter(r=>inH(r)&&act(r));const C=new Map();pool.forEach(r=>{const k=String(r[11]||'غير محدد').trim()||'غير محدد';C.set(k,(C.get(k)||0)+1)});
+    const want=/موتو|موتسيكل|موتوسيكل|motor/.test(n)?/motor|bike|موتو/i:/عجل|bicycle|بسكل/.test(n)?/bicycle|cycle/i:/فان|van/.test(n)?/van/i:/سيدان|sedan|ملاكي/.test(n)?/sedan|car/i:/ماشي|walking/.test(n)?/walk/i:null;
+    const arr=[...C].sort((a,b)=>b[1]-a[1]);
+    if(want){const m=arr.filter(([k])=>want.test(k));const tot=m.reduce((a,x)=>a+x[1],0);return `🚗 ${m.map(x=>x[0]).join(' + ')||'النوع ده'}${W}: ${fmt(tot)} مندوب Active من ${fmt(pool.length)}`}
+    return `🚗 نوع المركبة للمناديب الـ Active${W} (${fmt(pool.length)}):\n`+arr.map(([k,v])=>`• ${k}: ${fmt(v)} (${(v/pool.length*100).toFixed(0)}%)`).join('\n')}
+  const SKILLS='🧰 مهارات بوصلة:\n1. 📋 تقرير اليوم ← "تقرير" أو "تقرير مدينتي"\n2. 📈 الترند ← "ترند الشروق" (الريت آخر 7 أيام)\n3. 🚨 محتاجين متابعة ← "مين محتاج متابعة في شبرا"\n4. 💬 رسالة واتساب ← "رسالة غياب لمدينتي" أو "رسالة لـ اسم المندوب"\n5. 🎯 مين يكمل التارجت ← "كام تسليم ناقص مدينتي توصل 90%"\n6. 🔎 لقطة مندوب ← "لقطة اسم المندوب" (آخر 7 أيام)\n7. ⏰ التأخير في الخروج ← "مين اتأخر في الخروج في شبرا" أو "متوسط وقت الخروج"\n8. 📅 ملخص الشهر ← "ملخص الشهر لمدينتي"\n9. 📆 أيام الشغل ← "كام يوم اشتغل المناديب في الشروق الشهر ده"\n10. 💰 محافظ فوق رقم ← "مين محفظته فوق 5000 في التجمع"\n11. 🚗 المركبات ← "العربيات في المنصورة" أو "كام موتوسيكل"\n12. 👥 بحث بالاسم ← "المناديب اللي اسمهم أحمد في الهرم"';
   if(/^(مهارات|مهاراتك|بتعرف تعمل ايه|skills|قدراتك|تعمل ايه)/.test(n))return{text:SKILLS,chips:['تقرير','ترند مدينتي','مين محتاج متابعة في الشروق','رسالة غياب لمدينتي']};
   // 1 تقرير
   if(/^(تقرير|ملخص|ريبورت|report|الخلاصه|الملخص)/.test(n)||/تقرير (اليوم|النهارده|امبارح)|ملخص (اليوم|النهارده|امبارح)/.test(n)){
@@ -1096,7 +1136,9 @@ async function extraQ(q,n){
     const arr=[...T].filter(([,o])=>o.d>=3&&o.rec>=30).map(([id,o])=>[id,o.ok,o.ok/o.rec*100,o.d]).sort((a,b)=>low?a[2]-b[2]:b[1]-a[1]);
     return `${low?'⚠️ أقل':'🏆 أحسن'} ${N} مناديب في كل الفروع (آخر ${ds.length} أيام شغل، ${low?'بالريت':'بعدد التسليمات'}):\n`+arr.slice(0,N).map(([id,ok,rt,d],i)=>`${i+1}. ${byId.get(id)[1]} (${byId.get(id)[2]}): ${fmt(ok)} تسليم ، ${rt.toFixed(1)}% ، ${d} يوم`).join('\n')+`\n\nلفرع معين اكتب مثلاً: أحسن 10 مناديب في مدينتي`}
   return null}
-window.__bzA=q=>answer(q);window.__bzH=q=>findHub(q);async function answer(q){const n=norm(q);
+window.__bzA=q=>answer(q);window.__bzH=q=>findHub(q);const FILL=/^(?:\s*(?:يا\s*بوصله|يا\s*بوصلة|بقولك\s*ايه|بقولك|عايز\s*اعرف|عاوز\s*اعرف|محتاج\s*اعرف|حابب\s*اعرف|ممكن\s*تقولي|ممكن\s*تعرفني|ممكن|لو\s*سمحت|من\s*فضلك|قولي|قولّي|هاتلي|هات|وريني|ورّيني|اعرضلي|طلعلي|جيبلي|تجبلي|عايز|عاوز|محتاج|طب|طيب|بص|please|pls)[\s،,:]+)+/i;
+const cleanQ=q=>{let t=String(q||'').trim();for(let i=0;i<3;i++)t=t.replace(FILL,'');t=t.replace(/[\s،,]*(?:لو\s*سمحت|من\s*فضلك|بسرعه|بسرعة|please|pls)\s*[؟?!.]*\s*$/i,'').replace(/\s*[؟?!]+\s*$/,'').trim();return t||String(q||'').trim()};
+async function answer(q){q=cleanQ(q);const n=norm(q);
   if(!STARS.length)return 'الداتا لسه بتحمل، جرب كمان ثواني.';
   if(/^(مساعده|help|ازاي|بتعمل ايه)/.test(n))return HELP;
   if(/^(انت مين|مين انت|اسمك|who are you|عرفني بنفسك|انت ايه)/.test(n))return 'أنا بوصلة 🧭 مساعد مخصص لفريق الـ Fleet في بوسطة. موجود عشان أساعدك: بدوّر في داتا الداش بورد وأرد عليك في ثواني.\n'+HELP;
