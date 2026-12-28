@@ -594,6 +594,7 @@ async function doAtt(A,fn){
     o.n++;if(!o.f0||tm<o.f0)o.f0=tm;if(tm>='05:00'&&(!o.f||tm<o.f))o.f=tm;
     const st=String(r[iSt]);if(/succeed/i.test(st)){o.ok++;o.cod+=num(r[iC])}else if(/fail/i.test(st))o.fl++}
   const date=Object.entries(dc).sort((a,b)=>b[1]-a[1])[0][0];
+  if(!want&&META.days[date]&&per.size<META.days[date].stars*0.95)throw new Error(`الملف ده فيه ${per.size} مندوب ليوم ${date}، أقل من اللي متسجل (${META.days[date].stars})، فمتحفظش عشان ميبوظش اليوم`);
   const rows=[];per.forEach((o,id)=>rows.push([id,o.f||o.f0,o.n,o.ok,o.fl,Math.round(o.cod)]));
   const k=await putChunks('days/'+date+'_',rows,'',{date},Math.max(8,Math.ceil(rows.length/700)));
   META.days[date]={at:new Date().toISOString(),stars:per.size,k};
