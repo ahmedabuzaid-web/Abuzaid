@@ -604,7 +604,7 @@ async function doAtt(A,fn){
 async function doBd(A){
   const h=A[0].map(String),c=n=>h.indexOf(n);const rows=[];
   for(const r of A.slice(1)){const id=String(r[c('Star ID')]||'').trim();if(!id||BOXIDS.has(id)||isBox(r[c('Star Name')],r[c('Hub')]))continue;
-    const s=asStr(r[c('Incident Date')]);const m=s.match(/(\d{2})-(\d{2})-(\d{4})/);const date=m?`${m[3]}-${m[2]}-${m[1]}`:s.slice(0,10);
+    let s=asStr(r[c('Incident Date')]);if(!/\d{2}-\d{2}-\d{4}/.test(s)&&c('Added At')>=0)s=asStr(r[c('Added At')]);const m=s.match(/(\d{2})-(\d{2})-(\d{4})/);const date=m?`${m[3]}-${m[2]}-${m[1]}`:s.slice(0,10);
     rows.push([id,date,/bonus/i.test(String(r[c('Type')]))?'Bonus':'Deduction',num(r[c('Amount')]),String(r[c('Reason')]||''),String(r[c('State')]||''),String(r[c('Notes')]||'').replace(/^N\/A$/,''),String(r[c('Tracking Number')]||'')])}
   {const occ=new Map();for(const r of rows){const k=r.slice(0,5).join('|')+'|'+r[7]+'|'+r[5];const n=occ.get(k)||0;occ.set(k,n+1);r[8]=n}}
   const key=ymd(new Date())+'-'+Date.now().toString(36);for(let n=1;;n*=2){try{for(let i=0;i<n;i++)await db.doc('bd/'+key+(n>1?'_'+i:'')).set({at:new Date().toISOString(),rows:rows.filter((r,j)=>j%n===i)});break}catch(e){if(!big(e)||n>=64)throw e}}
@@ -717,11 +717,13 @@ async function hrender(){
   let prevW=null,prevD=null;
   if($('hperiod').value==='day'&&dates.length){const pv=Object.keys(META.days).sort().filter(d=>d<dates[0]&&pd(d).getDay()!==5).pop();
     if(pv){const g=await dayAll(pv);if(HCUR!==hub)return;prevW=0;prevD=0;roster.forEach(r=>{const x=g(r[0]);if(x){prevW++;prevD+=x[3]}})}}
+  const noData=!dates.some(d=>META.days[d]);if(noData){prevW=null;prevD=null}
   const delta=(now,was)=>was==null?'':(now-was>=0?'▲ +':'▼ ')+fmt(now-was)+' '+t('vsPrev');
   const wAvg=wDays?Math.round(wSum/wDays):0;const tg=VIEW==='hub'?TGT.get(hub):null;
   const tp=tg?Math.round(wAvg/tg*1000)/10:null;const tst=tp==null?'':tp<60?t('critical'):tp<80?t('urgent'):tp<100?'':t('onT');
   $('hnm').textContent=hub;
-  $('hfacts').innerHTML=(VIEW==='hub'&&locOf(hub)?`<a href="${esc(mapUrl(locOf(hub)))}" target="_blank" rel="noopener" title="${esc(locOf(hub)[2])}" style="color:var(--brand);font-weight:600;text-decoration:none"><i class="ti ti-map-pin" aria-hidden="true"></i>اللوكيشن على الخريطة</a>`:'')+`<span><i class="ti ti-users" aria-hidden="true"></i>${esc(act)} ${esc(t('kStars'))}</span><span><i class="ti ti-calendar" aria-hidden="true"></i>${esc(dates.length?showDate(dates[0],{day:'2-digit',month:'short'})+(dates.length>1?' – '+showDate(dates[dates.length-1],{day:'2-digit',month:'short'}):''):'—')}</span>`;
+  const lastD=Object.keys(META.days).sort().filter(d=>pd(d).getDay()!==5).pop();
+  $('hfacts').innerHTML=(noData?`<span style="color:var(--warn);font-weight:600"><i class="ti ti-alert-triangle" aria-hidden="true"></i>لسه مفيش داتا للفترة دي، آخر يوم فيه داتا ${esc(lastD||'')} <a href="#" onclick="document.getElementById('hfrom')&&(document.getElementById('hfrom').value='${lastD}',document.getElementById('hfrom').dispatchEvent(new Event('change')));return false" style="color:var(--brand)">افتحه</a></span>`:'')+(VIEW==='hub'&&locOf(hub)?`<a href="${esc(mapUrl(locOf(hub)))}" target="_blank" rel="noopener" title="${esc(locOf(hub)[2])}" style="color:var(--brand);font-weight:600;text-decoration:none"><i class="ti ti-map-pin" aria-hidden="true"></i>اللوكيشن على الخريطة</a>`:'')+`<span><i class="ti ti-users" aria-hidden="true"></i>${esc(act)} ${esc(t('kStars'))}</span><span><i class="ti ti-calendar" aria-hidden="true"></i>${esc(dates.length?showDate(dates[0],{day:'2-digit',month:'short'})+(dates.length>1?' – '+showDate(dates[dates.length-1],{day:'2-digit',month:'short'}):''):'—')}</span>`;
   $('hkp').innerHTML=[
     tg?kcard('target',t('tgt'),tp+'%',tp<60?'var(--bad)':tp<80?'var(--warn)':'var(--ok)',`${fmt(wAvg)} / ${fmt(tg)}${tst?' · '+tst:''}`,tp<60?'var(--badbg)':tp<80?'var(--warnbg)':''):kcard('users',t('kStars'),fmt(act),'',''),
     kcard('user-check',t('kWorkedAvg'),wDays?fmt(wAvg):'—','',delta(wAvg,prevW)),
@@ -1035,7 +1037,7 @@ async function skillQ(q,n){
 async function extraQ(q,n){
   const hub=findHub(q),W=hub?' في '+hub:'';const inH=r=>!hub||r[2]===hub;
   const dt=v=>{if(!v)return '';try{const d=pd(v);if(d&&!isNaN(d))return ymd(d)}catch(e){}return String(v).slice(0,10)};
-  const days=Object.keys(META.days||{}).sort(),last=days[days.length-1];
+  const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5),last=days[days.length-1];
   const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
   const byId=new Map(STARS.map(r=>[r[0],r]));const one=findStars(q);const isStar=one.length>0&&one.length<=3&&!hub;
   const fmt=x=>Math.round(x).toLocaleString('en');const mon=(pickDate(q)||last||ymd(new Date())).slice(0,7);
