@@ -553,8 +553,8 @@ function drawChart(rows){
   let s=axes(W,H,m,mx,y,v=>v);
   pts.forEach(p=>{if(p.r==null)return;s+=`<rect x="${x(p.i)-bw/2}" y="${y(p.r)}" width="${bw}" height="${H-m.b-y(p.r)}" rx="3" fill="var(--off)"><title>${esc(p.d)}: ${p.r}</title></rect><rect x="${x(p.i)-bw/2}" y="${y(p.v)}" width="${bw}" height="${H-m.b-y(p.v)}" rx="3" fill="var(--info)"><title>${esc(p.d)}: ${p.v} / ${p.r}</title></rect>`});
   {const fs=bw>=16?11:bw>=10?10:9;pts.forEach(p=>{if(p.r==null)return;const yr=y(p.r),yv=y(p.v||0),hv=H-m.b-yv;s+=`<text x="${x(p.i)}" y="${yr-4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--mute)">${p.r}</text>`;if(hv>=fs+6)s+=`<text x="${x(p.i)}" y="${yv+fs+2}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${p.v||0}</text>`;else s+=`<text x="${x(p.i)}" y="${yv-3}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--info)">${p.v||0}</text>`})}
-  const st=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(W/60))));
-  pts.forEach(p=>{if(p.i%st===0||n<=7)s+=`<text x="${x(p.i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(p.d.slice(8))}/${esc(p.d.slice(5,7))}</text>`});
+  const sp=(W-m.l-m.r)/n,st=sp>=30?1:sp>=17?2:Math.ceil(34/sp);
+  pts.forEach(p=>{if(p.i%st===0||n<=7)s+=`<text x="${x(p.i)}" y="${H-6}" text-anchor="middle" font-size="${sp>=34?11:10}" fill="var(--mute)">${esc(p.d.slice(8))}/${esc(p.d.slice(5,7))}</text>`});
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
 async function drawAtt(r){
