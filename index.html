@@ -398,7 +398,7 @@ const fbReady=new Promise(res=>{window.__fbRes=res});
   const cfg=window.FIREBASE_CONFIG;if(!cfg||/PASTE/.test(cfg.apiKey)){$('gerr').textContent='Firebase config missing in index.html';return}
   firebase.initializeApp(cfg);const auth=firebase.auth(),fs=firebase.firestore();
   const wrap={doc:p=>{const r=fs.doc(p);return{get:async()=>{const s=await r.get();const d=s.exists?s.data():null;return{exists:!!d,data:()=>d&&d.j?JSON.parse(d.j):d}},set:async v=>{const j=JSON.stringify(v);if(j.length>900000)throw new Error('This is too large');await r.set({j,at:new Date().toISOString(),by:ME})}}},
-    collection:c=>({get:async()=>{const q=await fs.collection(c).get();return{docs:q.docs.map(d=>({data:()=>{const x=d.data();return x.j?JSON.parse(x.j):x}}))}}})};
+    collection:c=>({get:async(since)=>{if(since==='recent'){try{const l=await fs.collection(c).orderBy('at','desc').limit(1).get();since=l.docs.length?new Date(new Date(l.docs[0].data().at).getTime()-3*3600e3).toISOString():null}catch(e){since=null}}const q=since?await fs.collection(c).where('at','>=',since).get():await fs.collection(c).get();return{docs:q.docs.map(d=>({data:()=>{const x=d.data();return x.j?JSON.parse(x.j):x}}))}}})};
   auth.getRedirectResult().catch(e=>{$('gerr').textContent=e.message||e});
   let busy=false;
   $('gbtn').onclick=async()=>{if(busy)return;busy=true;$('gbtn').disabled=true;$('gerr').textContent='';
@@ -436,9 +436,9 @@ async function load(){
     {const raw=parts.flatMap(p=>p?.rows||[]);BOXIDS=new Set(raw.filter(r=>isBox(r[1],r[2])).map(r=>r[0]));STARS=raw.filter(r=>!BOXIDS.has(r[0]))}
     try{const tg=await getDoc('targets/main');TGT=new Map((tg?.rows||[]).map(r=>[r[0],r[1]]))}catch(e){}
     try{const pr=await getDoc('pricing/main');PRICE=pr?.map||{}}catch(e){}
-    const bs=await db.collection('bd').get();const seen=new Map();
+    let bs=await db.collection('bd').get('recent');if(!bs.docs.length)bs=await db.collection('bd').get();const seen=new Map();
     bs.docs.map(d=>d.data()).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).forEach(d=>(d.rows||[]).forEach(r=>seen.set(bdKey(r),r)));
-    BD=[...seen.values()].filter(r=>!BOXIDS.has(r[0]));
+    BD=[...seen.values()].filter(r=>!BOXIDS.has(r[0])&&/^\d{4}-\d{2}-\d{2}$/.test(String(r[1])));
   }catch(e){console.error(e)}
   clearTimeout(timer);
   {const ld=Object.keys(META.days).sort().pop(),td=ymd(today());if(ld&&!META.days[td])['ofrom'].forEach(id=>{if($(id).value===td)$(id).value=ld})}
