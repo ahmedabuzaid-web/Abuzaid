@@ -523,7 +523,8 @@ async function render(){
     kcard('package',t('kRec'),fmt(rec),'',''),
     kcard('package-export',t('kDel'),fmt(del),'',''),
     kcard('chart-donut',t('kRate'),rate==null?'—':rate+'%',rate==null?'':rate>=85?'var(--ok)':rate>=70?'var(--warn)':'var(--bad)','',''),
-    (()=>{const e=estPay(r,wd,del);if(e.err)return kcard('cash-banknote','المرتب التقريبي','—','',e.err,'',`أيام الشغل: ${wd} • متسلم: ${fmt(del)}`);const net=e.amt+bon-ded;return kcard('cash-banknote','المرتب التقريبي',fmt(net)+' '+t('egp'),'var(--ok)',`أيام الشغل: ${wd} × ${e.fx} + متسلم: ${fmt(del)} × ${e.va}`+(e.z>1?` (متوسط ${e.z} مناطق)`:''),'',(bon?`بونص +${fmt(bon)}`:'')+(bon&&ded?' • ':'')+(ded?`خصم -${fmt(ded)}`:'')+(!bon&&!ded?`قبل البونص والخصم: ${fmt(e.amt)}`:''))})(),
+    (()=>{const e=estPay(r,wd,del);const val=e.err?'—':fmt(e.amt+bon-ded)+' '+t('egp');const lines=[`عدد أيام العمل: ${wd}`,`عدد الشحنات المسلّمة: ${fmt(del)}`,`بونص: ${bon?'+'+fmt(bon):'0'}`,`خصم: ${ded?'-'+fmt(ded):'0'}`];if(e.err)lines.push(e.err);
+      return `<div class="panel k"><div class="h"><span>المرتب التقريبي</span><i class="ti ti-cash-banknote" aria-hidden="true"></i></div><b style="color:${e.err?'inherit':'var(--ok)'}">${esc(val)}</b>${lines.map(x=>`<small>${esc(x)}</small>`).join('')}</div>`})(),
     kcard('wallet',t('kWallet'),fmt(wallet)+' '+t('egp'),wallet>0?'var(--warn)':'',lastDep?t('lastDep')+' '+showDate(lastDep,{day:'2-digit',month:'short'}):'',wallet>0?'var(--warnbg)':'')
   ].join('');
   $('bdTot').innerHTML=`<div><small>${esc(t('kBonus'))}</small><b style="color:var(--ok)">+${fmt(bon)}</b></div><div><small>${esc(t('kDed'))}</small><b style="color:${ded?'var(--bad)':'inherit'}">${ded?'-':''}${fmt(ded)}</b></div><div><small>${esc(t('net'))}</small><b>${fmt(bon-ded)}</b></div>`;
