@@ -286,7 +286,7 @@ svg text{font-family:inherit}
 <div id="prof" hidden>
   <section class="panel hero">
     <div style="display:flex;gap:14px;align-items:center"><div class="av" id="av"></div><div><h2 id="nm"></h2><div class="facts" id="facts"></div></div></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status" class="chip"></span><a id="wa" class="wa" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>WhatsApp</a></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status" class="chip"></span><span id="walletPill" class="chip" style="background:var(--warnbg);color:var(--warn);font-weight:600"></span><a id="wa" class="wa" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>WhatsApp</a></div>
   </section>
   <div id="reason" hidden><i class="ti ti-lock" aria-hidden="true"></i><span id="reasonT"></span></div>
   <div class="note" id="sNote" hidden><i class="ti ti-alert-triangle" aria-hidden="true"></i><span></span></div>
@@ -500,6 +500,7 @@ async function render(){
   $('nm').textContent=name.replace(/\s+-\s*[A-Z]$/,'');
   const F=[['building-warehouse',hub],r[9]?['briefcase',r[9]]:null,['id','ID '+id],phone?['phone',phone]:null,joined?['calendar',t('joined')+' '+showDate(joined,{day:'2-digit',month:'short',year:'numeric'})]:null].filter(Boolean);
   $('facts').innerHTML=F.map(([i,v])=>`<span><i class="ti ti-${i}" aria-hidden="true"></i>${esc(v)}</span>`).join('');
+  {const wp=$('walletPill');const wv=+wallet||0;wp.innerHTML=`<i class="ti ti-wallet" aria-hidden="true"></i> المحفظة ${esc(fmt(wv))} ${esc(t('egp'))}`;wp.title=lastDep?t('lastDep')+' '+showDate(lastDep,{day:'2-digit',month:'short'}):'';wp.style.background=wv>0?'var(--warnbg)':'var(--okbg, rgba(22,163,74,.12))';wp.style.color=wv>0?'var(--warn)':'var(--ok)'}
   $('status').textContent=act?t('active'):t('blocked');$('status').className='chip '+(act?'c-ok':'c-bad');
   $('reason').hidden=!!act||!reason;$('reasonT').textContent=t('reasonL')+rsn(reason||'');
   const ph=(phone||'').replace(/\D/g,'');$('wa').hidden=!ph;$('wa').href=WA(ph);$('wa').target='wa';
@@ -525,7 +526,7 @@ async function render(){
     kcard('chart-donut',t('kRate'),rate==null?'—':rate+'%',rate==null?'':rate>=85?'var(--ok)':rate>=70?'var(--warn)':'var(--bad)','',''),
     (()=>{const e=estPay(r,wd,del);const val=e.err?'—':fmt(e.amt+bon-ded)+' '+t('egp');const lines=[`عدد أيام العمل: ${wd}`,`عدد الشحنات المسلّمة: ${fmt(del)}`,`بونص: ${bon?'+'+fmt(bon):'0'}`,`خصم: ${ded?'-'+fmt(ded):'0'}`];if(e.err)lines.push(e.err);
       return `<div class="panel k"><div class="h"><span>المرتب التقريبي</span><i class="ti ti-cash-banknote" aria-hidden="true"></i></div><b style="color:${e.err?'inherit':'var(--ok)'}">${esc(val)}</b>${lines.map(x=>`<small>${esc(x)}</small>`).join('')}</div>`})(),
-    kcard('wallet',t('kWallet'),fmt(wallet)+' '+t('egp'),wallet>0?'var(--warn)':'',lastDep?t('lastDep')+' '+showDate(lastDep,{day:'2-digit',month:'short'}):'',wallet>0?'var(--warnbg)':'')
+''
   ].join('');
   $('bdTot').innerHTML=`<div><small>${esc(t('kBonus'))}</small><b style="color:var(--ok)">+${fmt(bon)}</b></div><div><small>${esc(t('kDed'))}</small><b style="color:${ded?'var(--bad)':'inherit'}">${ded?'-':''}${fmt(ded)}</b></div><div><small>${esc(t('net'))}</small><b>${fmt(bon-ded)}</b></div>`;
   $('bdTot').insertAdjacentHTML('beforeend',pnN?`<div style="flex-basis:100%;background:var(--warnbg);border-color:transparent;color:var(--warn);font-size:12.5px;font-weight:600">${esc(t('pendingN').replace('{n}',pnN))}</div>`:'');
