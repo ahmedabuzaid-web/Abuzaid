@@ -1030,7 +1030,7 @@ async function skillQ(q,n){
     const arr=[...C].sort((a,b)=>b[1]-a[1]);
     if(want){const m=arr.filter(([k])=>want.test(k));const tot=m.reduce((a,x)=>a+x[1],0);return `🚗 ${m.map(x=>x[0]).join(' + ')||'النوع ده'}${W}: ${fmt(tot)} مندوب Active من ${fmt(pool.length)}`}
     return `🚗 نوع المركبة للمناديب الـ Active${W} (${fmt(pool.length)}):\n`+arr.map(([k,v])=>`• ${k}: ${fmt(v)} (${(v/pool.length*100).toFixed(0)}%)`).join('\n')}
-  const SKILLS='🧰 مهارات بوصلة:\n1. 📋 تقرير اليوم ← "تقرير" أو "تقرير مدينتي"\n2. 📈 الترند ← "ترند الشروق" (الريت آخر 7 أيام)\n3. 🚨 محتاجين متابعة ← "مين محتاج متابعة في شبرا"\n4. 💬 رسالة واتساب ← "رسالة غياب لمدينتي" أو "رسالة لـ اسم المندوب"\n5. 🎯 مين يكمل التارجت ← "كام تسليم ناقص مدينتي توصل 90%"\n6. 🔎 لقطة مندوب ← "لقطة اسم المندوب" (آخر 7 أيام)\n7. ⏰ التأخير في الخروج ← "مين اتأخر في الخروج في شبرا" أو "متوسط وقت الخروج"\n8. 📅 ملخص الشهر ← "ملخص الشهر لمدينتي"\n9. 📆 أيام الشغل ← "كام يوم اشتغل المناديب في الشروق الشهر ده"\n10. 💰 محافظ فوق رقم ← "مين محفظته فوق 5000 في التجمع"\n11. 🚗 المركبات ← "العربيات في المنصورة" أو "كام موتوسيكل"\n12. 👥 بحث بالاسم ← "المناديب اللي اسمهم أحمد في الهرم"';
+  const SKILLS='🧰 مهارات بوصلة:\n1. 📋 تقرير اليوم ← "تقرير" أو "تقرير مدينتي"\n2. 📈 الترند ← "ترند الشروق" (الريت آخر 7 أيام)\n3. 🚨 محتاجين متابعة ← "مين محتاج متابعة في شبرا"\n4. 💬 رسالة واتساب ← "رسالة غياب لمدينتي" أو "رسالة لـ اسم المندوب"\n5. 🎯 مين يكمل التارجت ← "كام تسليم ناقص مدينتي توصل 90%"\n6. 🔎 لقطة مندوب ← "لقطة اسم المندوب" (آخر 7 أيام)\n7. ⏰ التأخير في الخروج ← "مين اتأخر في الخروج في شبرا" أو "متوسط وقت الخروج"\n8. 📅 ملخص الشهر ← "ملخص الشهر لمدينتي"\n9. 📆 أيام الشغل ← "كام يوم اشتغل المناديب في الشروق الشهر ده"\n10. 💰 محافظ فوق رقم ← "مين محفظته فوق 5000 في التجمع"\n11. 🚗 المركبات ← "العربيات في المنصورة" أو "كام موتوسيكل"\n12. 👥 بحث بالاسم ← "المناديب اللي اسمهم أحمد في الهرم"\n13. 🧠 تحليل وأسباب ← "ليه الريت واطي في المنصورة" أو "اعمل ايه عشان أحسن شبرا"\n14. 💬 متابعة الكلام ← بعد أي سؤال اكتب "وفي الشروق؟" أو "طب امبارح؟" أو "مين هم؟"\n15. 📖 المصطلحات ← "يعني ايه ريت" ، "الكاش بيتحسب ازاي"\n16. ✏️ تصحيح الكتابة ← بيفهم الأسامي حتى لو فيها غلطة';
   if(/^(مهارات|مهاراتك|بتعرف تعمل ايه|skills|قدراتك|تعمل ايه)/.test(n))return{text:SKILLS,chips:['تقرير','ترند مدينتي','مين محتاج متابعة في الشروق','رسالة غياب لمدينتي']};
   // 1 تقرير
   if(/^(تقرير|ملخص|ريبورت|report|الخلاصه|الملخص)/.test(n)||/تقرير (اليوم|النهارده|امبارح)|ملخص (اليوم|النهارده|امبارح)/.test(n)){
@@ -1156,9 +1156,74 @@ async function extraQ(q,n){
     let rec=0,ok=0,fl=0,cod=0,w=0,nd=0;for(const d of RNG.ds){const g=await dayAll(d);if(!g)continue;nd++;for(const r of STARS){if(r[2]!==hub)continue;const x=g(r[0]);if(!x)continue;w++;rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;cod+=+x[5]||0}}
     if(nd)return `🏢 ${hub} ، ${RNG.lb} (${nd} يوم):\nمتوسط الشغالين في اليوم: ${fmt(w/nd)}\nاستلام: ${fmt(rec)} • تسليم: ${fmt(ok)} • فشل: ${fmt(fl)}\nالريت: ${rec?(ok/rec*100).toFixed(1):0}%\nالكاش: ${fmt(cod)} ج`}
   return null}
+
+// ===== طبقة الفهم والحوار =====
+window.__CTX=window.__CTX||null;
+const PERW=/(النهارده|انهارده|النهاردة|امبارح|إمبارح|اول امبارح|الاسبوع ده|الاسبوع اللي فات|الاسبوع الي فات|الاسبوع الماضي|الشهر ده|الشهر اللي فات|الشهر الماضي|اخر \d+ ايام|اخر اسبوع|يوم \d{1,2}(?:[\/-]\d{1,2})?|\d{4}-\d{2}-\d{2})/;
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+// تصحيح أخطاء الكتابة في أسماء الفروع والكلمات المهمة
+const KEYW=['غياب','تسليم','استلام','مناديب','مندوب','الخصومات','البونص','المقفولين','لوكيشن','ترتيب','ريت','تقرير','ترند','متابعه','المختفيين','الشهر','الاسبوع','النهارده','امبارح','محفظه','مقاول','جدول','مقارنه','قارن'];
+function fixTypos(q){const toks=q.split(/\s+/);const keys=[...Object.keys(typeof ARH!=='undefined'?ARH:{}),...KEYW].filter(k=>!/\s/.test(k));let ch=false;
+  const out=toks.map(t=>{const nt=norm(t);if(nt.length<4||/[a-z0-9]/i.test(nt))return t;if(keys.some(k=>norm(k)===nt||norm(k)==='ال'+nt||'ال'+norm(k)===nt))return t;let best=null,bd=2;for(const k of keys){const nk=norm(k);const dd=Math.min(lev(nt,nk),lev(nt.replace(/^ال/,''),nk.replace(/^ال/,'')));if(dd<bd||(dd===bd&&best&&nk.length<norm(best).length)){bd=dd;best=k}}if(best&&bd<=(nt.length>=6?2:1)){ch=true;return best}return t});
+  return ch?out.join(' '):q}
+// متابعة الكلام (follow-up)
+function resolveFollow(q){const C=window.__CTX;const n=norm(q);if(!C)return q;
+  const short=n.split(' ').length<=5;const starts=/^(و|طب|طيب|طب و|وفي|و في|وبالنسبه|بالنسبه ل|بالنسبة|ونفس|نفس الكلام|نفس السؤال|كمان|والـ?|وايه|وامبارح|والنهارده|وال)/.test(n);
+  const hasIntent=/غياب|غايب|تسليم|استلام|ريت|مناديب|مندوب|خصم|بونص|لوكيشن|ترتيب|تقرير|ترند|متابعه|كاش|فشل|محفظ|مقاول|جدول|قارن|اسم|مهارات|مساعده/.test(n);
+  if(!(short&&(starts||!hasIntent)))return q;
+  const nh=findHub(q),ph=(q.match(PERW)||[])[0];let base=C.q;
+  if(!nh&&!ph){ if(/^(مين|مين هم|هما مين|سميهم|اسمائهم|وريني|اعرضهم|التفاصيل|بالتفصيل|اكتر|تفاصيل)/.test(n.replace(/^(و|طب|طيب)\s*/,''))){if(/غياب|غايب|غاب/.test(norm(base))&&!/مين/.test(norm(base)))return 'مين غايب '+base.replace(/^.*?(غياب|الغياب)\s*/,'');return base}
+    if(/^(ليه|ايه السبب|السبب)/.test(n.replace(/^(و|طب|طيب)\s*/,''))&&C.hub)return 'ليه الريت واطي في '+C.hub;return q}
+  if(ph){if(PERW.test(base))base=base.replace(PERW,ph);else base=base+' '+ph}
+  if(nh){const oh=C.hub;if(oh&&findHub(base)===oh){const toks=base.split(/\s+/);const out=[];let rep=false;for(let i=0;i<toks.length;i++){const one=toks[i],two=toks.slice(i,i+2).join(' ');if(!rep&&findHub(two)===oh&&!findHub(toks.slice(0,i).join(' ')||'.')){out.push(q.replace(PERW,'').replace(/^(و|طب|طيب|وفي|و في)\s*/,'').trim());i++;rep=true;continue}if(!rep&&findHub(one)===oh){out.push(q.replace(PERW,'').replace(/^(و|طب|طيب|وفي|و في)\s*/,'').trim());rep=true;continue}out.push(one)}base=rep?out.join(' '):base+' في '+q}else base=base+' في '+q.replace(/^(و|طب|طيب|وفي|و في)\s*/,'')}
+  return base}
+// قاموس المصطلحات
+const GLOSS={'ريت|نسبه التسليم|delivery rate|asr':'✅ ريت التسليم = عدد الشحنات اللي اتسلمت ÷ عدد الشحنات اللي المناديب طلعوا بيها (الاستلام) × 100. في نص اليوم بيبان واطي لأن شحنات كتير لسه In progress.',
+ 'ofd|out for delivery|اوت فور':'🚚 OFD (Out For Delivery) = الشحنة طلعت مع المندوب للتوصيل في اليوم ده.',
+ 'cod|كاش|تحصيل':'💵 COD (Cash On Delivery) = الفلوس اللي المندوب بيحصّلها من العميل وقت التسليم.',
+ 'محفظه|wallet|محافظ':'💰 المحفظة = فلوس الـ COD اللي مع المندوب ولسه ما اتوردتش للشركة.',
+ 'مختفي|مختفيين':'👻 المندوب المختفي = حسابه Active بس ما اشتغلش من 14 يوم أو أكتر.',
+ 'منتظم|متقطع|وقف':'📊 تقسيم المناديب الجداد: منتظم = اشتغل 70%+ من الأيام، متقطع = أقل من 70%، وقف = ما اشتغلش آخر 3 أيام ورا بعض.',
+ 'غياب|غايب':'🚫 الغايب = مندوب حسابه Active وما اشتغلش ولا شحنة في اليوم ده (الجمعة مش بتتحسب).',
+ 'active|مفتوح':'🟢 Active = حساب المندوب مفتوح ويقدر يشتغل. المقفول = الحساب متقفل.',
+ 'استلام':'📦 الاستلام = عدد الشحنات (المحاولات) اللي المندوب طلع بيها في اليوم.',
+ 'فشل|failed':'❌ الفشل = محاولة توصيل ما نجحتش (العميل ما ردش، رفض، عنوان غلط…).',
+ 'star|ستار|ستارز':'⭐ Star = المندوب في سيستم بوسطة.',
+ 'هب|hub|فرع':'🏢 الـ HUB = الفرع اللي المناديب بيطلعوا منه بالشحنات.',
+ 'مقاول|كونتراكتور|contractor':'🏗️ المقاول = الشركة اللي المندوب تابع ليها (أو Owned Fleet لو تبع بوسطة مباشرة).',
+ 'وقت الخروج|اول محاوله':'⏰ وقت الخروج هنا = وقت أول محاولة توصيل للمندوب في اليوم (بعد 5 الصبح).'};
+function glossQ(n){if(!/(يعني ايه|معني|معنى|ايه هو|ايه هي|ايه هوا|تعريف|بيتحسب ازاي|بتتحسب ازاي|بيتحسب|يقصد|المقصود|what is|meaning)/.test(n))return null;for(const[k,v]of Object.entries(GLOSS))if(new RegExp(k,'i').test(n))return v;return null}
+// تحليل: ليه الأرقام كده
+async function whyQ(q,n){if(!/(ليه|ايه السبب|سبب|حلل|تحليل|مشكله|بيقل|واطي|نازل|عالي|ضعيف|وحش|اعمل ايه|نصيحه|اقتراح|احسن ازاي|نحسن|يتحسن|ازاي نرفع|ازاي احسن)/.test(n))return null;const hub=findHub(q);if(!hub)return null;
+  const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const d=pickDate(q)||days[days.length-1];const ds=days.filter(x=>x<=d).slice(-6);
+  const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;const tm=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
+  const st=async(dd,f)=>{const g=await dayAll(dd);if(!g)return null;let w=0,rec=0,ok=0,fl=0,t=0,tc=0,late=0,base=0;for(const r of STARS){if(!f(r))continue;if(act(r))base++;const x=g(r[0]);if(!x)continue;w++;rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;const v=tm(x[1]);if(v&&v>=300){t+=v;tc++;if(v>=660)late++}}return{w,rec,ok,fl,base,rt:rec?ok/rec*100:0,ppr:w?rec/w:0,st:tc?t/tc:0,late:tc?late/tc*100:0,abs:base?(base-w)/base*100:0}};
+  const H=await st(d,r=>r[2]===hub);const N=await st(d,()=>true);if(!H||!H.rec)return `مفيش داتا كفاية لـ ${hub} يوم ${d}.`;
+  const prev=[];for(const x of ds.slice(0,-1)){const s2=await st(x,r=>r[2]===hub);if(s2&&s2.rec)prev.push(s2)}const avg=k=>prev.length?prev.reduce((a,o)=>a+o[k],0)/prev.length:null;
+  const hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.round(x%60)).padStart(2,'0');const P=[],R=[];
+  const cmp=(lbl,h,nn,unit,bad,fmtf=v=>v.toFixed(1)+unit)=>{const diff=h-nn;return `• ${lbl}: ${fmtf(h)} (المتوسط العام ${fmtf(nn)})${Math.abs(diff)>(unit==='%'?3:0.5)?(bad(diff)?' ⚠️':' ✅'):''}`};
+  const lines=[cmp('الريت',H.rt,N.rt,'%',x=>x<0),cmp('الغياب',H.abs,N.abs,'%',x=>x>0),cmp('شحنات لكل مندوب',H.ppr,N.ppr,'',x=>x>0,v=>v.toFixed(0)),cmp('نسبة اللي خرجوا بعد 11',H.late,N.late,'%',x=>x>0),`• متوسط وقت الخروج: ${hm(H.st)} (العام ${hm(N.st)})`];
+  if(H.rt<N.rt-3){if(H.late>N.late+5){P.push('المناديب بيخرجوا متأخر عن باقي الفروع، وده بيقلل وقت التوصيل');R.push('راجع ميعاد التحميل والخروج من الفرع، واطلب "مين اتأخر في الخروج في '+hub+'"')}
+    if(H.ppr>N.ppr*1.15){P.push(`الشحنات على المندوب الواحد أعلى من المتوسط (${H.ppr.toFixed(0)} مقابل ${N.ppr.toFixed(0)})`);R.push('محتاجين مناديب زيادة أو توزيع أحسن للشحنات')}
+    if(H.abs>N.abs+5){P.push(`الغياب عالي (${H.abs.toFixed(0)}%) فالشغل بيتوزع على عدد أقل`);R.push('تابع الغايبين: "مين محتاج متابعة في '+hub+'"')}
+    if(!P.length){P.push('نسبة الفشل نفسها عالية من غير سبب واضح في الحضور أو وقت الخروج');R.push('راجع أسباب الفشل (العميل مش بيرد/رفض/عنوان) مع مشرف الفرع')}}
+  const tr=avg('rt');const trend=tr==null?'':`\n📈 مقارنة بمتوسط آخر ${prev.length} أيام: ${H.rt>=tr?'▲':'▼'} ${Math.abs(H.rt-tr).toFixed(1)} نقطة`;
+  const note=d===days[days.length-1]&&d===ymd(new Date())?'\nℹ️ النهارده لسه شغال، والريت بيطلع مع كل أبديت.':'';
+  return `🧠 تحليل ${hub} يوم ${d}:\n${lines.join('\n')}${trend}${P.length?'\n\n🔎 الأسباب المحتملة:\n'+P.map(x=>'• '+x).join('\n'):'\n\n👌 الفرع ماشي كويس مقارنة بالمتوسط.'}${R.length?'\n\n💡 اقتراحات:\n'+R.map(x=>'• '+x).join('\n'):''}${note}`}
+// اقتراح أقرب أسئلة لما مايفهمش
+const EXQ=['غياب مدينتي النهارده','ريت التسليم في الشروق امبارح','أحسن 10 مناديب في التجمع','أعلى فرع في التسليم الأسبوع ده','المناديب اللي اسمهم أحمد في الهرم','ملخص الشهر لشبرا','مين اتأخر في الخروج في العجمي','ليه الريت واطي في المنصورة','تقرير','مين محتاج متابعة في الشرقية','لوكيشن طلخا','الخصومات في هليوبوليس الشهر ده','قارن مدينتي بالشروق','مهارات'];
+function suggest(q){const w=new Set(norm(q).split(' ').filter(x=>x.length>2));return EXQ.map(e=>[e,norm(e).split(' ').filter(x=>w.has(x)).length]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
+async function answer(q){const orig=q;q=cleanQ(q);const n0=norm(q);
+  {const g=glossQ(n0);if(g)return g}
+  let q2=resolveFollow(q);if(q2===q){const f=fixTypos(q);if(f!==q)q2=f}
+  {try{const w=await whyQ(q2,norm(q2));if(w){window.__CTX={q:q2,hub:findHub(q2)};return w}}catch(e){console.log('why',e)}}
+  let r=await answer0(q2);const txt=typeof r==='object'&&r?(r.text||''):String(r||'');
+  if(/^مش فاهم السؤال/.test(txt)){const sg=suggest(q2);return{text:'مش متأكد فهمت قصدك 🤔 تقصد واحد من دول؟ ولو لأ، اكتب السؤال بشكل تاني (اسم الفرع + اللي عايزه + الفترة).',chips:sg}}
+  if(q2!==q&&typeof r==='string')r=`(فهمت سؤالك كده: "${q2}")\n`+r;else if(q2!==q&&r&&typeof r==='object')r={...r,text:`(فهمت سؤالك كده: "${q2}")\n`+(r.text||'')};
+  window.__CTX={q:q2,hub:findHub(q2)};return r}
 window.__bzA=q=>answer(q);window.__bzH=q=>findHub(q);const FILL=/^(?:\s*(?:يا\s*بوصله|يا\s*بوصلة|بقولك\s*ايه|بقولك|عايز\s*اعرف|عاوز\s*اعرف|محتاج\s*اعرف|حابب\s*اعرف|ممكن\s*تقولي|ممكن\s*تعرفني|ممكن|لو\s*سمحت|من\s*فضلك|قولي|قولّي|هاتلي|هات|وريني|ورّيني|اعرضلي|طلعلي|جيبلي|تجبلي|عايز|عاوز|محتاج|طب|طيب|بص|please|pls)[\s،,:]+)+/i;
 const cleanQ=q=>{let t=String(q||'').trim();for(let i=0;i<3;i++)t=t.replace(FILL,'');t=t.replace(/[\s،,]*(?:لو\s*سمحت|من\s*فضلك|بسرعه|بسرعة|please|pls)\s*[؟?!.]*\s*$/i,'').replace(/\s*[؟?!]+\s*$/,'').trim();return t||String(q||'').trim()};
-async function answer(q){q=cleanQ(q);const n=norm(q);
+async function answer0(q){q=cleanQ(q);const n=norm(q);
   if(!STARS.length)return 'الداتا لسه بتحمل، جرب كمان ثواني.';
   if(/^(مساعده|help|ازاي|بتعمل ايه)/.test(n))return HELP;
   if(/^(انت مين|مين انت|اسمك|who are you|عرفني بنفسك|انت ايه)/.test(n))return 'أنا بوصلة 🧭 مساعد مخصص لفريق الـ Fleet في بوسطة. موجود عشان أساعدك: بدوّر في داتا الداش بورد وأرد عليك في ثواني.\n'+HELP;
