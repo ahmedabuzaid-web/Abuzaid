@@ -1170,7 +1170,10 @@ function fixTypos(q){const toks=q.split(/\s+/);const keys=[...Object.keys(typeof
 function resolveFollow(q){const C=window.__CTX;const n=norm(q);if(!C)return q;
   const short=n.split(' ').length<=5;const starts=/^(و|طب|طيب|طب و|وفي|و في|وبالنسبه|بالنسبه ل|بالنسبة|ونفس|نفس الكلام|نفس السؤال|كمان|والـ?|وايه|وامبارح|والنهارده|وال)/.test(n);
   const hasIntent=/غياب|غايب|تسليم|استلام|ريت|مناديب|مندوب|خصم|بونص|لوكيشن|ترتيب|تقرير|ترند|متابعه|كاش|فشل|محفظ|مقاول|جدول|قارن|اسم|مهارات|مساعده/.test(n);
-  if(!(short&&(starts||!hasIntent)))return q;
+  const remT=norm(q.replace(PERW,'')).replace(/[؟?!.،,]/g,' ').split(/\s+/).filter(Boolean).filter(t=>!['في','ف','فرع','هب','بتاع','ل','و','طب','طيب'].includes(t)&&!findHub(t));
+  const onlyHP=remT.length===0&&PERW.test(q)&&!findHub(q);
+  const pronoun=/^(و|طب|طيب)?\s*(مين|هما|هم|سميهم|اسمائهم|التفاصيل|بالتفصيل|تفاصيل|ليه|ايه السبب|السبب)/.test(n)&&n.split(' ').length<=3;
+  if(!(short&&(starts||onlyHP||pronoun)&&!(hasIntent&&!starts&&!pronoun)))return q;
   const nh=findHub(q),ph=(q.match(PERW)||[])[0];let base=C.q;
   if(!nh&&!ph){ if(/^(مين|مين هم|هما مين|سميهم|اسمائهم|وريني|اعرضهم|التفاصيل|بالتفصيل|اكتر|تفاصيل)/.test(n.replace(/^(و|طب|طيب)\s*/,''))){if(/غياب|غايب|غاب/.test(norm(base))&&!/مين/.test(norm(base)))return 'مين غايب '+base.replace(/^.*?(غياب|الغياب)\s*/,'');return base}
     if(/^(ليه|ايه السبب|السبب)/.test(n.replace(/^(و|طب|طيب)\s*/,''))&&C.hub)return 'ليه الريت واطي في '+C.hub;return q}
