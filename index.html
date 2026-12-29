@@ -434,6 +434,7 @@ async function load(){
     const parts=await Promise.all([...Array(KS).keys()].map(k=>getDoc('stars/c'+k)));
     {const raw=parts.flatMap(p=>p?.rows||[]);BOXIDS=new Set(raw.filter(r=>isBox(r[1],r[2])).map(r=>r[0]));STARS=raw.filter(r=>!BOXIDS.has(r[0]))}
     try{const tg=await getDoc('targets/main');TGT=new Map((tg?.rows||[]).map(r=>[r[0],r[1]]))}catch(e){}
+    try{const pr=await getDoc('pricing/main');PRICE=pr?.map||{}}catch(e){}
     const bs=await db.collection('bd').get();const seen=new Map();
     bs.docs.map(d=>d.data()).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).forEach(d=>(d.rows||[]).forEach(r=>seen.set(bdKey(r),r)));
     BD=[...seen.values()].filter(r=>!BOXIDS.has(r[0]));
@@ -487,6 +488,8 @@ async function dayRow(date,id){
 async function pick(r){CUR=r;list.hidden=true;q.value=r[1];await render()}
 const hm=m=>m==null?'—':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const STDOFD=new Map(Object.entries({"03DSP-Elsadat Hub": 72, "3rd settelment": 74, "Al Waha hub": 75, "Alexandria Hub": 70, "Asher Hub": 67, "Assiut Hub": 68, "Aswan Hub": 75, "Banha Hub": 65, "Bani Mazar Hub": 69, "Behira Hub": 67, "Belbeis Hub": 45, "Beni Suef Hub": 64, "Dikernis Hub": 63, "Domiatta Hub": 78, "Downtown Hub": 57, "Edfo Hub": 71, "El Obour Hub": 70, "El Quseir Hub": 78, "ElAgamy Hub": 67, "El-Bagour Hub": 45, "ElMahala Hub": 67, "El-Mansoura Hub": 66, "El-Sharkia Hub": 63, "Faisal Hub": 60, "Faqous Hub": 58, "Fayoum Hub": 64, "Gesr Elsuez Hub": 75, "Hadayk El Ahram Hub": 77, "Hadayk October": 68, "Haram Hub": 60, "Hawamdya Hub": 63, "Heliopolis Hub": 76, "Helwan Hub": 63, "Huarghada Hub": 83, "Imbaba Hub": 60, "Ismailia Hub": 63, "Kafrelsheikh Hub": 67, "Katamya-New Hub": 75, "Khorshid Hub": 71, "Luxor Hub": 66, "Maadi Hub": 68, "Madinaty Hub": 78, "Mansoura-Talkha Hub": 67, "Marg Hub": 65, "Matrouh Hub": 67, "Minya Hub": 63, "Mohandseen Hub": 68, "Mokattam Hub": 74, "Monufia Hub": 60, "Nagaa Hammadi Hub": 62, "Nasr City Hub": 75, "New Cairo Hub": 75, "New Giza": 47, "New October Hub": 67, "New Valley Hub": 69, "October Hub": 75, "Port Said Hub": 67, "Qalyoub Hub": 59, "Qena Hub": 71, "Sharm EL Sheikh Hub": 69, "Sheraton Hub": 75, "Shobra Hub": 60, "Shorouk Hub": 75, "Smouha Hub": 70, "Sohag Hub": 58, "Suez Hub": 71, "Tanta Hub": 75, "Zahraa El Maadi Hub": 68, "Zahraa Nasr City Hub": 75}));window.STDOFD=STDOFD;
+let PRICE={};const pKey=x=>String(x||'').toLowerCase().replace(/\bhub\b/g,'').replace(/[^a-z0-9]/g,'');
+const estPay=(r,wd,del)=>{const H=PRICE[pKey(r[2])];const v=String(r[11]||'').trim();if(!H)return{err:'مفيش تسعيرة للفرع ده'};const p=H[v];if(!p)return{err:v?('مفيش تسعيرة لـ '+v+' في الفرع ده'):'نوع المركبة مش متسجل'};return{fx:p[0],va:p[1],z:p[2],amt:wd*p[0]+del*p[1],veh:v}};window.estPay=estPay;
 const kcard=(icon,label,val,color,sub,tint,sub2)=>`<div class="panel k"><div class="h"><span>${esc(label)}</span><i class="ti ti-${icon}" style="${tint?`background:${tint};color:${color};border-color:transparent`:''}" aria-hidden="true"></i></div><b style="color:${color||'inherit'}">${esc(val)}</b>${sub?`<small>${esc(sub)}</small>`:''}${sub2?`<small>${esc(sub2)}</small>`:''}</div>`;
 
 async function render(){
@@ -513,6 +516,8 @@ async function render(){
   const rate=rec?Math.round(del/rec*1000)/10:null;
   $('kp').innerHTML=[
     kcard('calendar-check',t('kDays'),wd,'',''),
+    (()=>{const e=estPay(r,wd,del);if(e.err)return kcard('cash-banknote','المرتب التقريبي','—','',e.err,'',`أيام الشغل: ${wd} • متسلم: ${fmt(del)}`);const net=e.amt+bon-ded;return kcard('cash-banknote','المرتب التقريبي',fmt(net)+' '+t('egp'),'var(--ok)',`أيام الشغل: ${wd} × ${e.fx} + متسلم: ${fmt(del)} × ${e.va}`+(e.z>1?` (متوسط ${e.z} مناطق)`:''),'',(bon?`بونص +${fmt(bon)}`:'')+(bon&&ded?' • ':'')+(ded?`خصم -${fmt(ded)}`:'')+(!bon&&!ded?`قبل البونص والخصم: ${fmt(e.amt)}`:''))})(),
+
     (()=>{const sd=STDOFD.get(hub);const per=wd?rec/wd:0;const c=!sd||!per?'':per>=sd?'var(--ok)':per>=sd*0.9?'var(--warn)':'var(--bad)';return kcard('truck-delivery','بيخرج بكام شحنة',per?per.toFixed(1):'—',c,sd?`استاندر الفرع: ${sd}`:'مفيش استاندر للفرع',c==='var(--bad)'?'var(--badbg)':'')})(),
     kcard('calendar-x',t('kAbs'),ab,ab?'var(--bad)':'','',ab?'var(--badbg)':''),
     kcard('clock',t('kRoute'),hm(avg),'',''),
@@ -616,11 +621,16 @@ async function doBd(A){
 function readBook(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{try{const wb=XLSX.read(new Uint8Array(fr.result),{type:'array',dense:true,raw:true});res(wb.SheetNames.map(n=>({name:n,A:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})})))}catch(e){rej(e)}};fr.onerror=rej;fr.readAsArrayBuffer(file)})}
 function findTargets(A){for(let i=0;i<Math.min(8,A.length);i++){const r=A[i].map(x=>String(x).trim());const hi=r.findIndex(x=>/^hub(\s*name)?$/i.test(x)),ti=r.findIndex(x=>/^ta?re?ge?t$/i.test(x)||/^target$/i.test(x));
   if(hi>=0&&ti>=0){const out=[];for(const row of A.slice(i+1)){const hb=String(row[hi]||'').trim(),v=num(row[ti]);if(hb&&v>0&&!/total/i.test(hb))out.push([hb,Math.round(v)])}if(out.length)return out}}return null}
+async function doPrice(A){const h=A[0].map(String);const hi=h.indexOf('HUB');const V=[];h.forEach((c,i)=>{const m=c.match(/^(.+) Fixed$/);if(m){const vi=h.indexOf(m[1]+' Variable');if(vi>=0)V.push([m[1],i,vi])}});
+  const P={};for(const r of A.slice(1)){if(!r[hi])continue;const k=pKey(r[hi]);P[k]=P[k]||{};for(const[v,fi,vi]of V){const f=num(r[fi]),va=num(r[vi]);if(f||va){(P[k][v]=P[k][v]||[]).push([f,va])}}}
+  const out={};for(const[k,d]of Object.entries(P)){out[k]={};for(const[v,L]of Object.entries(d))out[k][v]=[Math.round(L.reduce((a,x)=>a+x[0],0)/L.length*10)/10,Math.round(L.reduce((a,x)=>a+x[1],0)/L.length*100)/100,L.length]}
+  if(out.nagahamadi&&!out.nagaahammadi)out.nagaahammadi=out.nagahamadi;
+  await db.doc('pricing/main').set({map:out,at:new Date().toISOString()});PRICE=out;return Object.keys(out).length}
 async function doTargets(rows){const cur=await getDoc('targets/main');const M=new Map((cur?.rows||[]).map(r=>[r[0],r]));rows.forEach(r=>{const o=M.get(r[0])||[r[0]];o[1]=r[1];M.set(r[0],o)});
   const all=[...M.values()];await db.doc('targets/main').set({rows:all,at:new Date().toISOString()});TGT=new Map(all.map(r=>[r[0],r[1]]));return rows.length}
 function kindOf(A){const h=(A[0]||[]).map(String);
   if(h.includes('Attempt Date')&&h.includes('Tracking ID'))return'att';if(h.includes('Is Active')&&h.includes('Star Id'))return'stars';
-  if(h.includes('Reason')&&h.includes('Amount')&&h.includes('Star ID'))return'bd';if(findTargets(A))return'tgt';return null}
+  if(h.includes('Reason')&&h.includes('Amount')&&h.includes('Star ID'))return'bd';if(h.includes('Sedan Fixed')&&h.includes('HUB'))return'price';if(findTargets(A))return'tgt';return null}
 async function handleFiles(files){
   if(!db){msg(t('denied'));return}
   const list=$('upList');
@@ -632,6 +642,7 @@ async function handleFiles(files){
         if(k==='att'){const[d,n]=await doAtt(sh.A,f.name);done.push(t('k_att')+': '+d+' · '+fmt(n))}
         else if(k==='stars'){done.push(t('k_stars')+': '+fmt(await doStars(sh.A)))}
         else if(k==='bd'){done.push(t('k_bd')+': '+fmt(await doBd(sh.A)))}
+        else if(k==='price'){done.push('التسعيرة: '+fmt(await doPrice(sh.A))+' فرع')}
         else if(k==='tgt'){done.push(t('k_tgt')+': '+fmt(await doTargets(findTargets(sh.A)))+' hubs')}}
       if(!done.length){it.classList.add('err');s.textContent=t('unknownFile2');continue}
       {const cur=await getDoc('meta/main').catch(()=>null);if(cur&&cur.days)META.days={...cur.days,...META.days};if(Object.keys(META.days).length<(cur&&cur.days?Object.keys(cur.days).length:0))throw new Error('meta shrink');}
@@ -1034,7 +1045,7 @@ async function skillQ(q,n){
     const arr=[...C].sort((a,b)=>b[1]-a[1]);
     if(want){const m=arr.filter(([k])=>want.test(k));const tot=m.reduce((a,x)=>a+x[1],0);return `🚗 ${m.map(x=>x[0]).join(' + ')||'النوع ده'}${W}: ${fmt(tot)} مندوب Active من ${fmt(pool.length)}`}
     return `🚗 نوع المركبة للمناديب الـ Active${W} (${fmt(pool.length)}):\n`+arr.map(([k,v])=>`• ${k}: ${fmt(v)} (${(v/pool.length*100).toFixed(0)}%)`).join('\n')}
-  const SKILLS='🧰 مهارات بوصلة:\n1. 📋 تقرير اليوم ← "تقرير" أو "تقرير مدينتي"\n2. 📈 الترند ← "ترند الشروق" (الريت آخر 7 أيام)\n3. 🚨 محتاجين متابعة ← "مين محتاج متابعة في شبرا"\n4. 💬 رسالة واتساب ← "رسالة غياب لمدينتي" أو "رسالة لـ اسم المندوب"\n5. 🎯 مين يكمل التارجت ← "كام تسليم ناقص مدينتي توصل 90%"\n6. 🔎 لقطة مندوب ← "لقطة اسم المندوب" (آخر 7 أيام)\n7. ⏰ التأخير في الخروج ← "مين اتأخر في الخروج في شبرا" أو "متوسط وقت الخروج"\n8. 📅 ملخص الشهر ← "ملخص الشهر لمدينتي"\n9. 📆 أيام الشغل ← "كام يوم اشتغل المناديب في الشروق الشهر ده"\n10. 💰 محافظ فوق رقم ← "مين محفظته فوق 5000 في التجمع"\n11. 🚗 المركبات ← "العربيات في المنصورة" أو "كام موتوسيكل"\n12. 👥 بحث بالاسم ← "المناديب اللي اسمهم أحمد في الهرم"\n13. 🧠 تحليل وأسباب ← "ليه الريت واطي في المنصورة" أو "اعمل ايه عشان أحسن شبرا"\n14. 💬 متابعة الكلام ← بعد أي سؤال اكتب "وفي الشروق؟" أو "طب امبارح؟" أو "مين هم؟"\n15. 📖 المصطلحات ← "يعني ايه ريت" ، "الكاش بيتحسب ازاي"\n16. ✏️ تصحيح الكتابة ← بيفهم الأسامي حتى لو فيها غلطة\n18. 🚚 استاندر الشحنات ← "استاندر مدينتي" ، "مين خارج بأقل من الاستاندر في شبرا"\n17. 🎯 التارجت والميسنج ← "الميسنج النهارده" ، "تارجت مدينتي" ، "الفروع اللي حققت التارجت" ، "نسبة تحقيق التارجت الشهر ده"';
+  const SKILLS='🧰 مهارات بوصلة:\n1. 📋 تقرير اليوم ← "تقرير" أو "تقرير مدينتي"\n2. 📈 الترند ← "ترند الشروق" (الريت آخر 7 أيام)\n3. 🚨 محتاجين متابعة ← "مين محتاج متابعة في شبرا"\n4. 💬 رسالة واتساب ← "رسالة غياب لمدينتي" أو "رسالة لـ اسم المندوب"\n5. 🎯 مين يكمل التارجت ← "كام تسليم ناقص مدينتي توصل 90%"\n6. 🔎 لقطة مندوب ← "لقطة اسم المندوب" (آخر 7 أيام)\n7. ⏰ التأخير في الخروج ← "مين اتأخر في الخروج في شبرا" أو "متوسط وقت الخروج"\n8. 📅 ملخص الشهر ← "ملخص الشهر لمدينتي"\n9. 📆 أيام الشغل ← "كام يوم اشتغل المناديب في الشروق الشهر ده"\n10. 💰 محافظ فوق رقم ← "مين محفظته فوق 5000 في التجمع"\n11. 🚗 المركبات ← "العربيات في المنصورة" أو "كام موتوسيكل"\n12. 👥 بحث بالاسم ← "المناديب اللي اسمهم أحمد في الهرم"\n13. 🧠 تحليل وأسباب ← "ليه الريت واطي في المنصورة" أو "اعمل ايه عشان أحسن شبرا"\n14. 💬 متابعة الكلام ← بعد أي سؤال اكتب "وفي الشروق؟" أو "طب امبارح؟" أو "مين هم؟"\n15. 📖 المصطلحات ← "يعني ايه ريت" ، "الكاش بيتحسب ازاي"\n16. ✏️ تصحيح الكتابة ← بيفهم الأسامي حتى لو فيها غلطة\n19. 💵 المرتب التقريبي ← "مرتب" واسم المندوب ، "هيقبض كام الشهر ده"\n18. 🚚 استاندر الشحنات ← "استاندر مدينتي" ، "مين خارج بأقل من الاستاندر في شبرا"\n17. 🎯 التارجت والميسنج ← "الميسنج النهارده" ، "تارجت مدينتي" ، "الفروع اللي حققت التارجت" ، "نسبة تحقيق التارجت الشهر ده"';
   if(/^(مهارات|مهاراتك|بتعرف تعمل ايه|skills|قدراتك|تعمل ايه)/.test(n))return{text:SKILLS,chips:['تقرير','ترند مدينتي','مين محتاج متابعة في الشروق','رسالة غياب لمدينتي']};
   // 1 تقرير
   if(/^(تقرير|ملخص|ريبورت|report|الخلاصه|الملخص)/.test(n)||/تقرير (اليوم|النهارده|امبارح)|ملخص (اليوم|النهارده|امبارح)/.test(n)){
@@ -1248,6 +1259,11 @@ async function rulesQ(q,n){
     if(/عربيه|مركبه|موتوسيكل|بيشتغل ب|vehicle/.test(n))return `🚗 ${r[1]}: ${r[11]||'مش متسجل'}`;
     if(/(غاب|غياب|غايب)/.test(n)){const[ds,lb]=range();const ds2=ds.length>1?ds:days.filter(d=>d.startsWith(last.slice(0,7)));const ab=[];for(const d of ds2){const g=await dayAll(d);if(g&&!g(r[0]))ab.push(d)}return `🚫 ${r[1]} غاب ${ab.length} يوم من ${ds2.length} ${ds.length>1?lb:'الشهر ده'}${ab.length?':\n'+ab.slice(-15).join(' ، '):''}`}
     if(/(بيخرج|خرج|خروج|بينزل).{0,10}(الساعه كام|امتي|معاد)|وقت خروج|معاد خروج/.test(n)){const ds=days.slice(-6);const L=[];for(const d of ds){const g=await dayAll(d);const x=g&&g(r[0]);if(x&&tm(x[1]))L.push([d,x[1],tm(x[1])])}if(!L.length)return `مفيش أوقات خروج لـ ${r[1]} آخر أسبوع.`;return `⏰ ${r[1]} بيخرج في المتوسط ${hm(L.reduce((a,x)=>a+x[2],0)/L.length)}\n`+L.map(x=>`${x[0].slice(5)}: ${x[1]}`).join('\n')}
+    if(/(مرتب|راتب|هيقبض|قبض|قبضه|مستحقات|يستحق|حسابه كام|هياخد كام|دخله)/.test(n)&&typeof estPay==='function'){let[ds,lb]=range();if(ds.length===1&&!/النهارده|امبارح|يوم/.test(n)){ds=days.filter(d=>d.startsWith(last.slice(0,7)));lb='الشهر ده'}
+      let wd=0,del=0;for(const d of ds){const g=await dayAll(d);const x=g&&g(r[0]);if(x){wd++;del+=+x[3]||0}}
+      const bd=(BD||[]).filter(b=>b[0]===r[0]&&ds.includes(String(b[1]))&&/approv/i.test(b[5]||''));const bon=bd.filter(b=>b[2]==='Bonus').reduce((a,b)=>a+(+b[3]||0),0),ded=bd.filter(b=>b[2]!=='Bonus').reduce((a,b)=>a+(+b[3]||0),0);
+      const e=estPay(r,wd,del);if(e.err)return `💵 ${r[1]}: ${e.err}.\nأيام الشغل ${lb}: ${wd} • الشحنات المتسلمة: ${fmt(del)}`;
+      return `💵 المرتب التقريبي لـ ${r[1]} (${r[2]} ، ${e.veh}) ، ${lb}:\nأيام الشغل: ${wd} × ${e.fx} ج = ${fmt(wd*e.fx)}\nالشحنات المتسلمة: ${fmt(del)} × ${e.va} ج = ${fmt(del*e.va)}\n${bon?`بونص: +${fmt(bon)}\n`:''}${ded?`خصم: -${fmt(ded)}\n`:''}➖➖➖\nالإجمالي التقريبي: ${fmt(e.amt+bon-ded)} ج${e.z>1?`\nℹ️ السعر متوسط ${e.z} مناطق في الفرع لأن منطقة المندوب مش متسجلة.`:''}\nℹ️ رقم تقريبي من الشحنات المتسلمة فعلاً، مش اللي خرج بيها.`}
     if(/(ريت|تسليم|استلام|اداء|شغله|فشل|كاش|cod)/.test(n)){const[ds,lb]=range();let rec=0,ok=0,fl=0,cod=0,w=0;for(const d of ds){const g=await dayAll(d);const x=g&&g(r[0]);if(x){w++;rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;cod+=+x[5]||0}}
       if(!w)return `${r[1]} ما اشتغلش ${lb}.`;return `📊 ${r[1]} (${r[2]}) ، ${lb}:\nاشتغل ${w} من ${ds.length} يوم\nاستلام ${fmt(rec)} • تسليم ${fmt(ok)} • فشل ${fmt(fl)}\nالريت ${rec?(ok/rec*100).toFixed(1):0}% • الكاش ${fmt(cod)} ج${w?`\nمتوسط التسليم في اليوم: ${(ok/w).toFixed(0)}`:''}`}}
   // ===== أسئلة على مستوى فرع/شبكة =====
@@ -1306,6 +1322,7 @@ async function rulesQ(q,n){
 
 // ===== قاعدة معرفة الداشبورد (كل اللي اتعمل فيها) =====
 const KB=[
+ [/(المرتب|مرتب).{0,15}(بيتحسب|يتحسب|ازاي|منين)/,'💵 المرتب التقريبي = (أيام الشغل × السعر الثابت) + (الشحنات المتسلمة فعلاً × سعر الشحنة) + البونص − الخصومات المعتمدة. السعر على حسب الفرع ونوع المركبة المتسجل للمندوب (Sedan ، Motorbike ، Van …) من شيت التسعيرة، ولو الفرع فيه كذا منطقة بنستخدم متوسطهم. الرقم تقريبي وبيظهر في كارت في صفحة المندوب، أو اسأل: "مرتب" واسم المندوب.'],
  [/(ميسنج|ميسينج|مسنج|missing).{0,12}(يعني|معناه|بيتحسب|بتتحسب|ازاي)|(يعني|معني|معنى|ايه هو|ايه هي|الفرق).{0,20}(ميسنج|ميسينج|مسنج|missing)/,'❗ الـ Missing في بوصلة ليه معنيين:\n1. في كارت "شغالين في اليوم" في صفحة الفرع: Missing = عدد الـ Active ناقص الشغالين، يعني الغايبين.\n2. في أسئلة التارجت ("الميسنج النهارده"): Missing = التارجت ناقص الشغالين، يعني الفرع ناقصه كام مندوب عشان يوصل للتارجت.\nمثال: تارجت 114 و Active 128 والشغالين 105 ← Missing الكارت 23 ، Missing التارجت 9.'],
  [/(تارجت|تارجيت|target).{0,12}(يعني|معناه|بيتحسب|منين|مين حطه)|(يعني|معني|ايه هو).{0,15}(تارجت|target)/,'🎯 التارجت = عدد المناديب الشغالين المطلوب يشتغلوا في الفرع في اليوم (Active Stars يشتغلوا). متسجل لـ 69 فرع. نسبة التحقيق = الشغالين ÷ التارجت. الألوان: ✅ 100% فأكتر ، 🟡 80-99% ، 🟠 60-79% ، 🔴 أقل من 60%.\nجرب: "تارجت مدينتي" ، "الميسنج امبارح" ، "الفروع اللي حققت التارجت".'],
  [/(استاندر|ستاندر|standard).{0,12}(يعني|معناه|بيتحسب)|(يعني|معني|ايه هو).{0,15}(استاندر|ستاندر|standard)/,'🚚 الاستاندر (Standard OFD) = عدد الشحنات المفروض كل مندوب يخرج بيها في اليوم، ومختلف من فرع لفرع (مثلاً مدينتي 78 ، شبرا 60). في صفحة الفرع كارت "شحنات لكل مندوب" بيقارن المتوسط الفعلي بالاستاندر، وفي صفحة المندوب كارت "بيخرج بكام شحنة". أخضر = وصل ، أصفر = قريب (90%+) ، أحمر = تحت.\nجرب: "استاندر مدينتي" أو "مين خارج بأقل من الاستاندر في شبرا".'],
