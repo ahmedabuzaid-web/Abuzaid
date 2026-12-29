@@ -1272,15 +1272,18 @@ async function rulesQ(q,n){
   // أكبر/أصغر فرع
   if(/(اكبر|اصغر) (فرع|هب)/.test(n)){const C=new Map();STARS.filter(act).forEach(r=>C.set(r[2],(C.get(r[2])||0)+1));const A=[...C].sort((a,b)=>/اكبر/.test(n)?b[1]-a[1]:a[1]-b[1]);return `${/اكبر/.test(n)?'🏢 أكبر':'🏠 أصغر'} الفروع في عدد المناديب الـ Active:\n`+A.slice(0,10).map(([h,v],i)=>`${i+1}. ${h}: ${fmt(v)}`).join('\n')}
   return null}
-async function answer(q){const orig=q;q=cleanQ(q);const n0=norm(q);
+async function answer1(q2){
+  {try{const rr=await rulesQ(q2,norm(q2));if(rr)return rr}catch(e){console.log('rules',e)}}
+  {try{const w=await whyQ(q2,norm(q2));if(w)return w}catch(e){console.log('why',e)}}
+  return await answer0(q2)}
+const isFail=r=>/^مش فاهم السؤال/.test(typeof r==='object'&&r?(r.text||''):String(r||''));
+async function answer(q){q=cleanQ(q);const n0=norm(q);
   {const g=glossQ(n0);if(g)return g}
-  let q2=resolveFollow(q);if(q2===q){const f=fixTypos(q);if(f!==q)q2=f}
-  {try{const rr=await rulesQ(q2,norm(q2));if(rr){if(findHub(q2)||findStars(q2).length===1)window.__CTX={q:q2,hub:findHub(q2)};return rr}}catch(e){console.log('rules',e)}}
-  {try{const w=await whyQ(q2,norm(q2));if(w){window.__CTX={q:q2,hub:findHub(q2)};return w}}catch(e){console.log('why',e)}}
-  let r=await answer0(q2);const txt=typeof r==='object'&&r?(r.text||''):String(r||'');
-  if(/^مش فاهم السؤال/.test(txt)){const sg=suggest(q2);return{text:'مش متأكد فهمت قصدك 🤔 تقصد واحد من دول؟ ولو لأ، اكتب السؤال بشكل تاني (اسم الفرع + اللي عايزه + الفترة).',chips:sg}}
-  if(q2!==q&&typeof r==='string')r=`(فهمت سؤالك كده: "${q2}")\n`+r;else if(q2!==q&&r&&typeof r==='object')r={...r,text:`(فهمت سؤالك كده: "${q2}")\n`+(r.text||'')};
-  if(findHub(q2)||/غياب|غايب|تسليم|استلام|ريت|مناديب|مندوب|خصم|بونص|ترتيب|تقرير|ترند|متابعه|كاش|فشل|محفظ|مقاول|جدول|قارن|اسم/.test(norm(q2)))window.__CTX={q:q2,hub:findHub(q2)};return r}
+  let q2=resolveFollow(q);let r=await answer1(q2);
+  if(isFail(r)){const f=fixTypos(q2);if(f!==q2){const r2=await answer1(f);if(!isFail(r2)){q2=f;r=r2}}}
+  if(isFail(r)){const sg=suggest(q2);return{text:'مش متأكد فهمت قصدك 🤔 تقصد واحد من دول؟ ولو لأ، اكتب السؤال بشكل تاني (اسم الفرع + اللي عايزه + الفترة).',chips:sg}}
+  if(q2!==q){if(typeof r==='string')r=`(فهمت سؤالك كده: "${q2}")\n`+r;else if(r&&typeof r==='object')r={...r,text:`(فهمت سؤالك كده: "${q2}")\n`+(r.text||'')}}
+  if(findHub(q2)||findStars(q2).length===1||/غياب|غايب|تسليم|استلام|ريت|مناديب|مندوب|خصم|بونص|ترتيب|تقرير|ترند|متابعه|كاش|فشل|محفظ|مقاول|جدول|قارن|اسم/.test(norm(q2)))window.__CTX={q:q2,hub:findHub(q2)};return r}
 window.__bzA=q=>answer(q);window.__bzH=q=>findHub(q);const FILL=/^(?:\s*(?:يا\s*بوصله|يا\s*بوصلة|بقولك\s*ايه|بقولك|عايز\s*اعرف|عاوز\s*اعرف|محتاج\s*اعرف|حابب\s*اعرف|ممكن\s*تقولي|ممكن\s*تعرفني|ممكن|لو\s*سمحت|من\s*فضلك|قولي|قولّي|هاتلي|هات|وريني|ورّيني|اعرضلي|طلعلي|جيبلي|تجبلي|عايز|عاوز|محتاج|طب|طيب|بص|please|pls)[\s،,:]+)+/i;
 const cleanQ=q=>{let t=String(q||'').trim();for(let i=0;i<3;i++)t=t.replace(FILL,'');t=t.replace(/[\s،,]*(?:لو\s*سمحت|من\s*فضلك|بسرعه|بسرعة|please|pls)\s*[؟?!.]*\s*$/i,'').replace(/\s*[؟?!]+\s*$/,'').trim();return t||String(q||'').trim()};
 async function answer0(q){q=cleanQ(q);const n=norm(q);
