@@ -943,7 +943,7 @@ applyLang();load().then(()=>{if(HCUR)hrender()});
  const sel=k=>{tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.g===k));Object.entries(G).forEach(([g,el])=>el.hidden=g!==k);if(k==='stars'&&hb.hidden){hb.hidden=false;try{togUI()}catch(e){}}try{localStorage.setItem('hpTab',k)}catch(e){}};
  tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>sel(b.dataset.g));let k0='sum';try{k0=localStorage.getItem('hpTab')||'sum'}catch(e){}sel(k0);
 }
-window.__FD={get STARS(){return STARS},get META(){return META},get BD(){return BD},get TGT(){return TGT},dayAll,isAp,isPend,ymd,pd,secOf,locOf,mapUrl};
+window.__FD={get SEC(){return typeof SEC!=='undefined'?SEC:'LM'},get STARS(){return STARS},get META(){return META},get BD(){return BD},get TGT(){return TGT},dayAll,isAp,isPend,ymd,pd,secOf,locOf,mapUrl};
 }
 </script>
 <style>
@@ -1004,7 +1004,7 @@ async function hubDay(h,d){const get=await dayAll(d);if(!get)return null;const s
 
 
 async function skillQ(q,n){
-  const hub=findHub(q),W=hub?' في '+hub:'';const inH=r=>!hub||r[2]===hub;const fmt=x=>Math.round(x).toLocaleString('en');
+  const hub=findHub(q),W=hub?' في '+hub:'';const SP=secPred(norm(q));const inH=r=>hub?r[2]===hub:SP(r);const fmt=x=>Math.round(x).toLocaleString('en');
   const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const byId=new Map(STARS.map(r=>[r[0],r]));
   const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
   const stat=async d=>{const g=await dayAll(d);if(!g)return null;let w=0,rec=0,ok=0,fl=0,cod=0;const H=new Map();for(const r of STARS){if(!inH(r))continue;const x=g(r[0]);if(!x)continue;w++;rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;cod+=+x[5]||0;const o=H.get(r[2])||{rec:0,ok:0};o.rec+=+x[2]||0;o.ok+=+x[3]||0;H.set(r[2],o)}return{d,g,w,rec,ok,fl,cod,H,rt:rec?ok/rec*100:0}};
@@ -1093,7 +1093,7 @@ async function skillQ(q,n){
     return `🔎 ${r[1]} • ${r[2]} • ${act(r)?'Active':'مقفول'}\n📞 ${r[3]||'-'} • محفظة ${fmt(+r[6]||0)} ج\n\n`+L.join('\n')}
   return null}
 async function extraQ(q,n){
-  const hub=findHub(q),W=hub?' في '+hub:'';const inH=r=>!hub||r[2]===hub;
+  const hub=findHub(q),W=hub?' في '+hub:'';const SP=secPred(norm(q));const inH=r=>hub?r[2]===hub:SP(r);
   const dt=v=>{if(!v)return '';try{const d=pd(v);if(d&&!isNaN(d))return ymd(d)}catch(e){}return String(v).slice(0,10)};
   const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5),last=days[days.length-1];
   const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
@@ -1130,7 +1130,7 @@ async function extraQ(q,n){
   // ترتيب الفروع بمقياس
   if(/(اعلي|اكبر|اكتر|اكثر|اقل|اصغر|افضل|اسوا|ترتيب|top)/.test(n)&&/(فرع|فروع|هب|هبات|hub)/.test(n)&&(/(شغال|اشتغل|حضور|حاضر|غياب|غايب|تسليم|سلم|استلام|استلم|فشل|كاش|cod|مناديب|ريت|نسبه)/.test(n)||multi)&&!hub){
     const H=new Map();let nd=0;for(const d of RNG.ds){const g=await dayAll(d);if(!g)continue;nd++;
-    for(const r of STARS){if(!r[2])continue;const o=H.get(r[2])||{w:0,a:0,rec:0,ok:0,fl:0,cod:0};const x=g(r[0]);if(x){o.w++;o.rec+=+x[2]||0;o.ok+=+x[3]||0;o.fl+=+x[4]||0;o.cod+=+x[5]||0}else if(act(r))o.a++;H.set(r[2],o)}}
+    for(const r of STARS){if(!r[2]||!inH(r))continue;const o=H.get(r[2])||{w:0,a:0,rec:0,ok:0,fl:0,cod:0};const x=g(r[0]);if(x){o.w++;o.rec+=+x[2]||0;o.ok+=+x[3]||0;o.fl+=+x[4]||0;o.cod+=+x[5]||0}else if(act(r))o.a++;H.set(r[2],o)}}
     if(!nd)return `مفيش داتا لـ ${RNG.lb}.`;if(nd>1)H.forEach(o=>{o.w=Math.round(o.w/nd);o.a=Math.round(o.a/nd)});const d=RNG.lb+(nd>1?' (متوسط اليوم في المناديب والغياب)':'');
     const M=/غياب|غايب/.test(n)?['a','غياب']:/فشل/.test(n)?['fl','فشل']:/كاش|cod/.test(n)?['cod','كاش']:/استلام|استلم/.test(n)?['rec','استلام']:/ريت|نسبه/.test(n)?['rt','ريت التسليم']:/تسليم|سلم/.test(n)?['ok','تسليم']:/شغال|اشتغل|حضور|حاضر|مناديب/.test(n)?['w','مناديب شغالة']:['rt','ريت التسليم'];
     const low=/اقل|اصغر|اسوا/.test(n);const N=Math.min(20,+((n.replace(/\d+\s*(ايام|يوم)/g,'').match(/\d+/)||[10])[0])||10);
@@ -1240,7 +1240,7 @@ async function rulesQ(q,n){
   const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const last=days[days.length-1];const today=ymd(new Date());
   const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;const fmt=x=>Math.round(x).toLocaleString('en');
   const tm=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};const hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.round(x%60)).padStart(2,'0');
-  const hub=findHub(q),W=hub?' في '+hub:'',inH=r=>!hub||r[2]===hub;
+  const hub=findHub(q),W=hub?' في '+hub:'',SP=secPred(norm(q)),inH=r=>hub?r[2]===hub:SP(r);
   const range=()=>{if(/الشهر اللي فات|الشهر الماضي/.test(n)){const m=new Date(last+'T12:00Z');m.setUTCDate(0);const k=m.toISOString().slice(0,7);return[days.filter(d=>d.startsWith(k)),'شهر '+k]}
     if(/الشهر/.test(n)){const k=last.slice(0,7);return[days.filter(d=>d.startsWith(k)),'الشهر ده']}if(/الاسبوع اللي فات|الاسبوع الماضي/.test(n))return[days.slice(-12,-6),'الأسبوع اللي فات'];
     if(/الاسبوع|اخر 7|اخر اسبوع/.test(n))return[days.slice(-6),'آخر 6 أيام شغل'];if(/اخر (\d+) (يوم|ايام)/.test(n)){const k=+n.match(/اخر (\d+)/)[1];return[days.slice(-k),'آخر '+k+' أيام']}
@@ -1344,6 +1344,7 @@ const KB=[
  [/(اللوجو|الشعار|اسم الداشبورد|ليه اسمها بوصله)/,'⭐🧭 الداشبورد اسمها بوصلة (Bosla بالإنجليزي) ، واللوجو بوصلة نحاسي في نصها نجمة دهبي طرفها الشمالي أحمر: النجمة = المندوب (Star) والبوصلة = الأرقام اللي بتوجّه الفريق.']
 ];
 function kbQ(n){for(const[re,a]of KB)if(re.test(n))return a;return null}
+window.secPred=n=>{const sec=/(^|[^a-z])fm([^a-z]|$)|فيرست|first mile|اف ام/i.test(n)?'FM':/owned|اونيد|اوند فليت/i.test(n)?'OF':/(^|[^a-z])lm([^a-z]|$)|لاست|last mile|ال ام/i.test(n)?'LM':(window.__FD&&window.__FD.SEC)||'LM';return r=>{const x=window.__FD.secOf(r);return x===sec||(sec==='LM'&&x==='OF')}};
 async function answer1(q2){
   {try{const rr=await rulesQ(q2,norm(q2));if(rr)return rr}catch(e){console.log('rules',e)}}
   {try{const w=await whyQ(q2,norm(q2));if(w)return w}catch(e){console.log('why',e)}}
