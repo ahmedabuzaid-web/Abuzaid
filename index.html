@@ -1216,9 +1216,66 @@ async function whyQ(q,n){if(!/(ليه|ايه السبب|سبب|حلل|تحليل
 // اقتراح أقرب أسئلة لما مايفهمش
 const EXQ=['غياب مدينتي النهارده','ريت التسليم في الشروق امبارح','أحسن 10 مناديب في التجمع','أعلى فرع في التسليم الأسبوع ده','المناديب اللي اسمهم أحمد في الهرم','ملخص الشهر لشبرا','مين اتأخر في الخروج في العجمي','ليه الريت واطي في المنصورة','تقرير','مين محتاج متابعة في الشرقية','لوكيشن طلخا','الخصومات في هليوبوليس الشهر ده','قارن مدينتي بالشروق','مهارات'];
 function suggest(q){const w=new Set(norm(q).split(' ').filter(x=>x.length>2));return EXQ.map(e=>[e,norm(e).split(' ').filter(x=>w.has(x)).length]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
+
+// ===== قواعد إضافية شاملة =====
+async function rulesQ(q,n){
+  const days=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const last=days[days.length-1];const today=ymd(new Date());
+  const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;const fmt=x=>Math.round(x).toLocaleString('en');
+  const tm=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};const hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.round(x%60)).padStart(2,'0');
+  const hub=findHub(q),W=hub?' في '+hub:'',inH=r=>!hub||r[2]===hub;
+  const range=()=>{if(/الشهر اللي فات|الشهر الماضي/.test(n)){const m=new Date(last+'T12:00Z');m.setUTCDate(0);const k=m.toISOString().slice(0,7);return[days.filter(d=>d.startsWith(k)),'شهر '+k]}
+    if(/الشهر/.test(n)){const k=last.slice(0,7);return[days.filter(d=>d.startsWith(k)),'الشهر ده']}if(/الاسبوع اللي فات|الاسبوع الماضي/.test(n))return[days.slice(-12,-6),'الأسبوع اللي فات'];
+    if(/الاسبوع|اخر 7|اخر اسبوع/.test(n))return[days.slice(-6),'آخر 6 أيام شغل'];if(/اخر (\d+) (يوم|ايام)/.test(n)){const k=+n.match(/اخر (\d+)/)[1];return[days.slice(-k),'آخر '+k+' أيام']}
+    const d=pickDate(q)||last;return[[d],'يوم '+d]};
+  // كلام عادي
+  if(/^(شكرا|شكرًا|متشكر|تسلم|تسلمي|ميرسي|thanks|thank you|thx|حبيبي|جامد|برافو|عاش|تمام كده|ممتاز)/.test(n))return 'العفو 🙏 أي وقت. محتاج حاجة تانية؟';
+  if(/^(غبي|حمار|فاشل|مش فاهم حاجه|انت مش فاهم|متخلف)/.test(n))return 'معلش 🙏 ممكن أكون فهمت غلط. جرب تكتب: اسم الفرع + اللي عايزه + الفترة، مثلاً "غياب مدينتي امبارح". والسؤال ده هيتسجل عشان أتعلمه.';
+  if(/^(النهارده كام|تاريخ النهارده|احنا يوم كام|النهارده ايه|الساعه كام)/.test(n))return `📅 النهارده ${today}${last?` ، وآخر يوم فيه داتا ${last} (آخر رفع ${META.days[last]?.at?new Date(META.days[last].at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'-'})`:''}.`;
+  if(/^(اخر ابديت|اخر رفع|الداتا اتحدثت|الداتا محدثه|امتي الابديت|الابديت امتي|الداتا اخرها امتي)/.test(n))return `🔄 آخر يوم فيه داتا: ${last} ، آخر رفع ${META.days[last]?.at?new Date(META.days[last].at).toLocaleString('ar-EG'):'-'}.\nالأبديت بيحصل كل ساعة من 9:05 لـ 6:05 ما عدا الجمعة.`;
+  if(/(ابعت|ارسل|اتصل|كلم|اقفل|افتح|امسح|عدل|غير|ضيف) .{0,15}(مندوب|حساب|رساله|ايميل|واتس)/.test(n)&&!/رساله (غياب|ل)/.test(n))return 'أنا بقرا الداتا بس، مقدرش أعمل أكشن في السيستم (قفل/فتح حساب، اتصال، إيميل). أقدر أجهزلك رسالة واتساب: اكتب "رسالة لـ اسم المندوب" أو "رسالة غياب لمدينتي".';
+  if(/(مشرف|سوبرفايزر|supervisor|مدير الفرع|مسؤول الفرع|area manager|رقم الفرع|تليفون الفرع)/.test(n))return 'المعلومة دي مش موجودة في داتا الداشبورد (فيها المناديب والشغل والخصومات بس). لو عايز لوكيشن الفرع اكتب "لوكيشن" واسم الفرع.';
+  // ===== أسئلة عن مندوب معين =====
+  const SR=(()=>{const f=findStars(q);return f.length===1?f[0]:null})();
+  if(SR&&!hub){const r=SR;
+    if(/هل .{0,30}(شغال|active|مفتوح|مقفول)|(شغال|مقفول|مفتوح)\s*(ولا|و لا)|حالته|حالة|status/.test(n))return `${r[1]}: ${act(r)?'🟢 Active (حسابه مفتوح)':'⛔ مقفول'}${!act(r)&&r[5]?` ، السبب: ${r[5]}`:''} ، الهب: ${r[2]}`;
+    if(/(اخر|آخر) (يوم|مره) (اشتغل|شغل)|اشتغل امتي|اخر شغل|last working/.test(n))return `📅 آخر يوم شغل لـ ${r[1]}: ${r[10]||'مش متسجل'}`;
+    if(/انضم|اتعين|دخل امتي|من امتي|اقدميه|بقاله قد ايه/.test(n))return `🗓️ ${r[1]} انضم ${r[8]||'-'}`;
+    if(/مقاول|تبع مين|شركه|كونتراكتور/.test(n))return `🏗️ ${r[1]} تبع: ${r[9]||'مش متسجل'}`;
+    if(/عربيه|مركبه|موتوسيكل|بيشتغل ب|vehicle/.test(n))return `🚗 ${r[1]}: ${r[11]||'مش متسجل'}`;
+    if(/(غاب|غياب|غايب)/.test(n)){const[ds,lb]=range();const ds2=ds.length>1?ds:days.filter(d=>d.startsWith(last.slice(0,7)));const ab=[];for(const d of ds2){const g=await dayAll(d);if(g&&!g(r[0]))ab.push(d)}return `🚫 ${r[1]} غاب ${ab.length} يوم من ${ds2.length} ${ds.length>1?lb:'الشهر ده'}${ab.length?':\n'+ab.slice(-15).join(' ، '):''}`}
+    if(/(بيخرج|خرج|خروج|بينزل).{0,10}(الساعه كام|امتي|معاد)|وقت خروج|معاد خروج/.test(n)){const ds=days.slice(-6);const L=[];for(const d of ds){const g=await dayAll(d);const x=g&&g(r[0]);if(x&&tm(x[1]))L.push([d,x[1],tm(x[1])])}if(!L.length)return `مفيش أوقات خروج لـ ${r[1]} آخر أسبوع.`;return `⏰ ${r[1]} بيخرج في المتوسط ${hm(L.reduce((a,x)=>a+x[2],0)/L.length)}\n`+L.map(x=>`${x[0].slice(5)}: ${x[1]}`).join('\n')}
+    if(/(ريت|تسليم|استلام|اداء|شغله|فشل|كاش|cod)/.test(n)){const[ds,lb]=range();let rec=0,ok=0,fl=0,cod=0,w=0;for(const d of ds){const g=await dayAll(d);const x=g&&g(r[0]);if(x){w++;rec+=+x[2]||0;ok+=+x[3]||0;fl+=+x[4]||0;cod+=+x[5]||0}}
+      if(!w)return `${r[1]} ما اشتغلش ${lb}.`;return `📊 ${r[1]} (${r[2]}) ، ${lb}:\nاشتغل ${w} من ${ds.length} يوم\nاستلام ${fmt(rec)} • تسليم ${fmt(ok)} • فشل ${fmt(fl)}\nالريت ${rec?(ok/rec*100).toFixed(1):0}% • الكاش ${fmt(cod)} ج${w?`\nمتوسط التسليم في اليوم: ${(ok/w).toFixed(0)}`:''}`}}
+  // ===== أسئلة على مستوى فرع/شبكة =====
+  // أسباب القفل
+  if(/(سبب|اسباب|ليه) .{0,10}(القفل|اتقفلوا|مقفولين|اتقفل|deactiv)|(اتقفل|اتقفلوا) ليه/.test(n)){const C=new Map();STARS.filter(r=>inH(r)&&!act(r)).forEach(r=>{const k=String(r[5]||'بدون سبب').trim()||'بدون سبب';C.set(k,(C.get(k)||0)+1)});const tot=[...C.values()].reduce((a,b)=>a+b,0);
+    return `⛔ أسباب قفل الحسابات${W} (${fmt(tot)} مقفول):\n`+[...C].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>`• ${k}: ${fmt(v)} (${(v/tot*100).toFixed(0)}%)`).join('\n')}
+  // نسبة الحضور
+  if(/(نسبه|معدل) (الحضور|الغياب)|الحضور كام|attendance/.test(n)){const[ds,lb]=range();let w=0,b=0;const base=STARS.filter(r=>inH(r)&&act(r));for(const d of ds){const g=await dayAll(d);if(!g)continue;b+=base.length;w+=base.filter(r=>g(r[0])).length}
+    if(!b)return `مفيش داتا لـ ${lb}.`;return `🙋 نسبة الحضور${W||' (كل الفروع)'} ${lb}: ${(w/b*100).toFixed(1)}% (متوسط ${fmt(w/ds.length)} حاضر من ${fmt(base.length)} Active في اليوم)`}
+  // ما اشتغلوش ولا يوم
+  if(/(ما اشتغلش|مشتغلش|ماشتغلوش|مشتغلوش|محدش اشتغل|مش شغالين).{0,12}(ولا يوم|خالص|نهائي)/.test(n)){const[ds0]=range();const ds=ds0.length>1?ds0:days.filter(d=>d.startsWith(last.slice(0,7)));const gs=[];for(const d of ds){const g=await dayAll(d);if(g)gs.push(g)}
+    const L=STARS.filter(r=>inH(r)&&act(r)&&!gs.some(g=>g(r[0])));return `😴 مناديب Active ما اشتغلوش ولا يوم في ${ds.length} يوم${W}: ${L.length}\n`+L.slice(0,30).map(r=>`• ${r[1]}${hub?'':' ('+r[2]+')'} ، ${r[3]||''}`).join('\n')+(L.length>30?`\n… و${L.length-30} كمان`:'')}
+  // أعلى مناديب في الكاش/الاستلام/الفشل
+  if(/(اعلي|اكتر|اكبر|اقل|اسوا|احسن|top).{0,15}(مندوب|مناديب).{0,15}(كاش|cod|تحصيل|استلام|فشل|شحنات|محاولات)|(مين|مندوب) (جاب|حصل|عمل) اكتر (كاش|cod|فشل|تسليم)/.test(n)){
+    const[ds,lb]=range();const T=new Map();for(const d of ds){const g=await dayAll(d);if(!g)continue;for(const r of STARS){if(!inH(r))continue;const x=g(r[0]);if(!x)continue;const o=T.get(r[0])||{rec:0,ok:0,fl:0,cod:0};o.rec+=+x[2]||0;o.ok+=+x[3]||0;o.fl+=+x[4]||0;o.cod+=+x[5]||0;T.set(r[0],o)}}
+    const k=/كاش|cod|تحصيل/.test(n)?['cod','كاش']:/فشل/.test(n)?['fl','فشل']:/استلام|شحنات|محاولات/.test(n)?['rec','استلام']:['ok','تسليم'];const low=/اقل|اسوا/.test(n)&&k[0]!=='fl';const by=new Map(STARS.map(r=>[r[0],r]));
+    const A=[...T].sort((a,b)=>low?a[1][k[0]]-b[1][k[0]]:b[1][k[0]]-a[1][k[0]]).slice(0,10);return `${low?'⬇️ أقل':'🏆 أعلى'} 10 مناديب في ${k[1]}${W} ${lb}:\n`+A.map(([id,o],i)=>`${i+1}. ${by.get(id)[1]}${hub?'':' ('+by.get(id)[2]+')'}: ${fmt(o[k[0]])}${k[0]==='cod'?' ج':''}`).join('\n')}
+  // قارن يومين
+  if(/قارن (النهارده|امبارح|يوم \d+).{0,8}(ب|و|مع)\s*(امبارح|النهارده|اول امبارح|يوم \d+)/.test(n)){const ds=[];const m=n.match(/(النهارده|امبارح|اول امبارح|يوم \d+)/g)||[];for(const t of m.slice(0,2)){const d=t==='النهارده'?last:t==='امبارح'?days[days.length-2]:t==='اول امبارح'?days[days.length-3]:pickDate(t);if(d)ds.push(d)}
+    if(ds.length<2)return null;const S=[];for(const d of ds){const g=await dayAll(d);let w=0,rec=0,ok=0;if(g)for(const r of STARS){if(!inH(r))continue;const x=g(r[0]);if(x){w++;rec+=+x[2]||0;ok+=+x[3]||0}}S.push({d,w,rec,ok,rt:rec?ok/rec*100:0})}
+    const[a,b]=S;const df=(x,y)=>(x-y>=0?'▲ +':'▼ ')+fmt(x-y);return `⚖️ ${hub||'كل الفروع'}: ${a.d} مقابل ${b.d}\nالشغالين: ${fmt(a.w)} / ${fmt(b.w)} (${df(a.w,b.w)})\nالاستلام: ${fmt(a.rec)} / ${fmt(b.rec)} (${df(a.rec,b.rec)})\nالتسليم: ${fmt(a.ok)} / ${fmt(b.ok)} (${df(a.ok,b.ok)})\nالريت: ${a.rt.toFixed(1)}% / ${b.rt.toFixed(1)}%`}
+  // كام مندوب عنده محفظة
+  if(/(كام|عدد) (مندوب|مناديب) (عنده|عندهم|معاه|معاهم) (محفظه|فلوس)/.test(n)){const L=STARS.filter(r=>inH(r)&&(+r[6]||0)>0);return `💰 ${fmt(L.length)} مندوب${W} معاهم فلوس مش متوردة ، الإجمالي ${fmt(L.reduce((a,r)=>a+(+r[6]||0),0))} ج`}
+  // عدد الفروع
+  if(/(كام|عدد) (فرع|هب|الفروع|الهبات)/.test(n)&&!hub){const H=new Set(STARS.filter(act).map(r=>r[2]).filter(Boolean));return `🏢 فيه ${H.size} هب فيهم مناديب Active.`}
+  // أكبر/أصغر فرع
+  if(/(اكبر|اصغر) (فرع|هب)/.test(n)){const C=new Map();STARS.filter(act).forEach(r=>C.set(r[2],(C.get(r[2])||0)+1));const A=[...C].sort((a,b)=>/اكبر/.test(n)?b[1]-a[1]:a[1]-b[1]);return `${/اكبر/.test(n)?'🏢 أكبر':'🏠 أصغر'} الفروع في عدد المناديب الـ Active:\n`+A.slice(0,10).map(([h,v],i)=>`${i+1}. ${h}: ${fmt(v)}`).join('\n')}
+  return null}
 async function answer(q){const orig=q;q=cleanQ(q);const n0=norm(q);
   {const g=glossQ(n0);if(g)return g}
   let q2=resolveFollow(q);if(q2===q){const f=fixTypos(q);if(f!==q)q2=f}
+  {try{const rr=await rulesQ(q2,norm(q2));if(rr){if(findHub(q2)||findStars(q2).length===1)window.__CTX={q:q2,hub:findHub(q2)};return rr}}catch(e){console.log('rules',e)}}
   {try{const w=await whyQ(q2,norm(q2));if(w){window.__CTX={q:q2,hub:findHub(q2)};return w}}catch(e){console.log('why',e)}}
   let r=await answer0(q2);const txt=typeof r==='object'&&r?(r.text||''):String(r||'');
   if(/^مش فاهم السؤال/.test(txt)){const sg=suggest(q2);return{text:'مش متأكد فهمت قصدك 🤔 تقصد واحد من دول؟ ولو لأ، اكتب السؤال بشكل تاني (اسم الفرع + اللي عايزه + الفترة).',chips:sg}}
