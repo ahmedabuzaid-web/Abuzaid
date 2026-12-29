@@ -516,7 +516,6 @@ async function render(){
   const rate=rec?Math.round(del/rec*1000)/10:null;
   $('kp').innerHTML=[
     kcard('calendar-check',t('kDays'),wd,'',''),
-    (()=>{const e=estPay(r,wd,del);if(e.err)return kcard('cash-banknote','المرتب التقريبي','—','',e.err,'',`أيام الشغل: ${wd} • متسلم: ${fmt(del)}`);const net=e.amt+bon-ded;return kcard('cash-banknote','المرتب التقريبي',fmt(net)+' '+t('egp'),'var(--ok)',`أيام الشغل: ${wd} × ${e.fx} + متسلم: ${fmt(del)} × ${e.va}`+(e.z>1?` (متوسط ${e.z} مناطق)`:''),'',(bon?`بونص +${fmt(bon)}`:'')+(bon&&ded?' • ':'')+(ded?`خصم -${fmt(ded)}`:'')+(!bon&&!ded?`قبل البونص والخصم: ${fmt(e.amt)}`:''))})(),
 
     (()=>{const sd=STDOFD.get(hub);const per=wd?rec/wd:0;const c=!sd||!per?'':per>=sd?'var(--ok)':per>=sd*0.9?'var(--warn)':'var(--bad)';return kcard('truck-delivery','بيخرج بكام شحنة',per?per.toFixed(1):'—',c,sd?`استاندر الفرع: ${sd}`:'مفيش استاندر للفرع',c==='var(--bad)'?'var(--badbg)':'')})(),
     kcard('calendar-x',t('kAbs'),ab,ab?'var(--bad)':'','',ab?'var(--badbg)':''),
@@ -524,7 +523,7 @@ async function render(){
     kcard('package',t('kRec'),fmt(rec),'',''),
     kcard('package-export',t('kDel'),fmt(del),'',''),
     kcard('chart-donut',t('kRate'),rate==null?'—':rate+'%',rate==null?'':rate>=85?'var(--ok)':rate>=70?'var(--warn)':'var(--bad)','',''),
-    kcard('cash',t('kCod'),fmt(cod)+' '+t('egp'),'',''),
+    (()=>{const e=estPay(r,wd,del);if(e.err)return kcard('cash-banknote','المرتب التقريبي','—','',e.err,'',`أيام الشغل: ${wd} • متسلم: ${fmt(del)}`);const net=e.amt+bon-ded;return kcard('cash-banknote','المرتب التقريبي',fmt(net)+' '+t('egp'),'var(--ok)',`أيام الشغل: ${wd} × ${e.fx} + متسلم: ${fmt(del)} × ${e.va}`+(e.z>1?` (متوسط ${e.z} مناطق)`:''),'',(bon?`بونص +${fmt(bon)}`:'')+(bon&&ded?' • ':'')+(ded?`خصم -${fmt(ded)}`:'')+(!bon&&!ded?`قبل البونص والخصم: ${fmt(e.amt)}`:''))})(),
     kcard('wallet',t('kWallet'),fmt(wallet)+' '+t('egp'),wallet>0?'var(--warn)':'',lastDep?t('lastDep')+' '+showDate(lastDep,{day:'2-digit',month:'short'}):'',wallet>0?'var(--warnbg)':'')
   ].join('');
   $('bdTot').innerHTML=`<div><small>${esc(t('kBonus'))}</small><b style="color:var(--ok)">+${fmt(bon)}</b></div><div><small>${esc(t('kDed'))}</small><b style="color:${ded?'var(--bad)':'inherit'}">${ded?'-':''}${fmt(ded)}</b></div><div><small>${esc(t('net'))}</small><b>${fmt(bon-ded)}</b></div>`;
