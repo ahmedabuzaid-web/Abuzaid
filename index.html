@@ -1052,7 +1052,7 @@ function pgParse(t){if(typeof t==='string')t={text:t};if(!t||typeof t!=='object'
 const pgDefCfg=D=>{const nums=D.typ.map((x,i)=>x!=='t'?i:-1).filter(i=>i>=0);const cx=D.typ.indexOf('t');return{order:D.cols.map((_,i)=>i),hidden:[],names:{},sort:null,chart:nums.length?'bar':'none',cx:cx<0?0:cx,cy:nums.slice(0,1),limit:0,per:'',sec:'',cmp:'',auto:true}};
 const PER=[['','زي السؤال'],['النهارده','النهارده'],['امبارح','امبارح'],['الاسبوع ده','الأسبوع ده'],['اخر 7 ايام','آخر 7 أيام'],['الشهر ده','الشهر ده'],['الشهر اللي فات','الشهر اللي فات']];
 const SECS=[['','زي السؤال'],['lm','LM'],['fm','FM'],['owned','Owned']];
-const PERX=/(النهارده|النهاردة|اليوم ده|امبارح|إمبارح|امس|أمس|الاسبوع ده|الأسبوع ده|الاسبوع اللي فات|الأسبوع اللي فات|اخر\s*\d+\s*(?:ايام|أيام|يوم)|آخر\s*\d+\s*(?:ايام|أيام|يوم)|الشهر ده|هذا الشهر|الشهر اللي فات|الشهر الماضي|today|yesterday|this week|this month|last month)/gi;
+const PERX=/((?:من\s*)?(?:اول|أول)\s*الشهر(?:\s*(?:لحد|لغايه|ل)\s*(?:النهارده|انهارده|اليوم))?|لحد النهارده|النهارده|النهاردة|اليوم ده|امبارح|إمبارح|امس|أمس|الاسبوع ده|الأسبوع ده|الاسبوع اللي فات|الأسبوع اللي فات|اخر\s*\d+\s*(?:ايام|أيام|يوم)|آخر\s*\d+\s*(?:ايام|أيام|يوم)|الشهر ده|هذا الشهر|الشهر اللي فات|الشهر الماضي|today|yesterday|this week|this month|last month)/gi;
 const SECX=/(?:فرع\s*)?\b(lm|fm|owned(?:\s*fleet)?)\b(?:\s*فقط)?/gi;
 function pgQ(P){let q=P.q;const c=P.cfg;if(c.per)q=q.replace(PERX,' ')+' '+c.per;if(c.sec)q=q.replace(SECX,' ')+' '+c.sec+' فقط';return q.replace(/\s+/g,' ').trim()}
 async function pgRun(q){try{const r=await answer(q);return pgParse(r)}catch(e){console.log('pg',e);return null}}
@@ -1093,8 +1093,13 @@ function pgTable(P,vis,rows){const c=P.cfg,D=P.D,j0=c.cy[0];let mx=0;if(j0!=null
   const th=vis.map(i=>`<th data-s="${i}">${pgE(pgName(P,i))}${c.sort&&c.sort.c===i?(c.sort.asc?' ▲':' ▼'):''}</th>`).join('');
   const tr=rows.map((r,k)=>'<tr>'+vis.map(i=>{let st='';if(i===j0&&mx){const n=(pgN(r[i])||{n:0}).n;st=` style="background:linear-gradient(to left,var(--brandbg) ${Math.max(0,Math.min(100,n/mx*100))}%,transparent 0)"`}return`<td${D.typ[i]!=='t'?' class="n"':''}${st}>${pgE(r[i])}</td>`}).join('')+'</tr>').join('');
   return`<table class="pgt"><thead><tr>${th}</tr></thead><tbody>${tr||`<tr><td colspan="${vis.length}">مفيش نتايج</td></tr>`}</tbody></table>`}
-function pgCmp(P){const B=PG.cmpD;if(!B)return P.cfg.cmp?'<p class="pgmu">المقارنة مش متاحة للسؤال ده بالفترة دي.</p>':'';const A=P.D,c=P.cfg;const kA=c.cx,kn=A.cols[kA];const kB=B.cols.indexOf(kn)>=0?B.cols.indexOf(kn):B.typ.indexOf('t');const nums=A.typ.map((x,i)=>x!=='t'?i:-1).filter(i=>i>=0&&!c.hidden.includes(i)).slice(0,4);const M=new Map(B.rows.map(r=>[r[kB],r]));
-  const lA=(PER.find(x=>x[0]===c.per)||PER[0])[1],lB=(PER.find(x=>x[0]===c.cmp)||PER[0])[1];
+function pgCmp(P){const B=PG.cmpD;if(!B)return P.cfg.cmp?'<p class="pgmu">المقارنة مش متاحة للسؤال ده بالفترة دي.</p>':'';const A=P.D,c=P.cfg;const isDt=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''));
+  if(A.rows.length&&A.rows.every(r=>isDt(r[c.cx]))){const lA=(c.per?(PER.find(x=>x[0]===c.per)||PER[0])[1]:'فترة السؤال'),lB=(PER.find(x=>x[0]===c.cmp)||PER[0])[1];const nums=A.typ.map((x,i)=>x!=='t'?i:-1).filter(i=>i>=0&&!c.hidden.includes(i));
+    const agg=(D,i)=>{const j=D.cols.indexOf(A.cols[i]);if(j<0)return null;const v=D.rows.map(r=>(pgN(r[j])||{}).n).filter(x=>x!=null);return v.length?{av:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null};
+    const body=nums.map(i=>{const a=agg(A,i),b=agg(B,i);const df=a&&b?a.av-b.av:null;return`<tr><td>متوسط ${pgE(pgName(P,i))} في اليوم</td><td class="n">${a?pgF(a.av,A.typ[i]==='p')+` <small class="pgmu">(${a.n} يوم)</small>`:'—'}</td><td class="n">${b?pgF(b.av,A.typ[i]==='p')+` <small class="pgmu">(${b.n} يوم)</small>`:'—'}</td><td class="n" style="color:${df==null?'var(--mute)':df>=0?'var(--ok)':'var(--bad)'}">${df==null?'—':(df>0?'+':'')+pgF(df,A.typ[i]==='p')}</td></tr>`}).join('');
+    return`<div class="pgcard"><h3 class="pgh3">↔️ مقارنة: ${pgE(lA)} قصاد ${pgE(lB)}</h3><table class="pgt"><tr><th></th><th>${pgE(lA)}</th><th>${pgE(lB)}</th><th>الفرق</th></tr>${body}</table></div>`}
+const kA=c.cx,kn=A.cols[kA];const kB=B.cols.indexOf(kn)>=0?B.cols.indexOf(kn):B.typ.indexOf('t');const nums=A.typ.map((x,i)=>x!=='t'?i:-1).filter(i=>i>=0&&!c.hidden.includes(i)).slice(0,4);const M=new Map(B.rows.map(r=>[r[kB],r]));
+  const lA=(c.per?(PER.find(x=>x[0]===c.per)||PER[0])[1]:'فترة السؤال'),lB=(PER.find(x=>x[0]===c.cmp)||PER[0])[1];
   const head='<tr><th>'+pgE(pgName(P,kA))+'</th>'+nums.map(i=>{const nm=pgE(pgName(P,i));return`<th>${nm}<br><small>${pgE(lA)}</small></th><th>${nm}<br><small>${pgE(lB)}</small></th><th>الفرق</th>`}).join('')+'</tr>';
   const body=pgView(P).rows.map(r=>{const rb=M.get(r[kA]);return'<tr><td>'+pgE(r[kA])+'</td>'+nums.map(i=>{const jb=B.cols.indexOf(A.cols[i]);const a=pgN(r[i]),b=rb&&jb>=0?pgN(rb[jb]):null;const df=a&&b?a.n-b.n:null;return`<td class="n">${pgE(r[i])}</td><td class="n">${rb&&jb>=0?pgE(rb[jb]):'—'}</td><td class="n" style="color:${df==null?'var(--mute)':df>=0?'var(--ok)':'var(--bad)'}">${df==null?'—':(df>0?'+':'')+pgF(df,A.typ[i]==='p')}</td>`}).join('')+'</tr>'}).join('');
   return`<h3 class="pgh3">↔️ مقارنة: ${pgE(lA)} قصاد ${pgE(lB)}</h3><div class="pgtw"><table class="pgt">${head}${body}</table></div>`}
@@ -1117,7 +1122,7 @@ function pgRender(){const P=PG.cur,o=pgEl();if(!P)return;const c=P.cfg,D=P.D;con
   <div class="pgfl"><label>📅 الفترة <select id="pgPer">${opt(PER,c.per)}</select></label><label>🏷️ القسم <select id="pgSec">${opt(SECS,c.sec)}</select></label><label>↔️ قارن مع <select id="pgCmp">${opt([['','من غير مقارنة'],...PER.slice(1)],c.cmp)}</select></label><button class="pgb" data-a="ref">🔄 تحديث</button><input class="pgin" id="pgSr" placeholder="🔎 دوّر في الجدول" value="${pgE(PG.srch||'')}"></div>
   ${PG.edit?`<div class="pgtb">✋ اسحب أي خانة من شريطها علشان تحركها، واسحب الركن ◢ علشان تكبرها أو تصغرها. وتقدر تسحب عناوين أعمدة الجدول يمين وشمال. <button class="pgb" data-a="set">⚙️ إعدادات الجدول والرسم</button><button class="pgb" data-a="lrs">↺ رجّع الترتيب</button>${pgHiddenW(P)}<button class="pgb pri" data-a="edit">✓ خلصت</button></div>`:''}
   ${PG.edit&&PG.set?pgEditor(P):''}
-  <div class="pggd${PG.edit?' ed':''}" id="pgGd"></div>${pgCmp(P)}</div>`;
+  ${pgCmp(P)}<div class="pggd${PG.edit?' ed':''}" id="pgGd"></div></div>`;
   pgGrid(P,rows,vis);
   pgWire(o)}
 
