@@ -1543,7 +1543,7 @@ window.secPred=n=>{const sec=/(^|[^a-z])fm([^a-z]|$)|فيرست|first mile|اف 
 
 async function workedQ(q,n){
   if(!/شغال|اشتغل|اخد(وا)?\s*شغل|خد(وا)?\s*شغل|خرج(وا)?/.test(n))return null;
-  if(!/مندوب|مناديب|كام|عدد|ستار/.test(n))return null;
+  if(!/مندوب|مناديب|كام|عدد|ستار|شغالين/.test(n))return null;
   if(/يوزر|مفتوح|active|اكتف|مقفول|ترتيب|اعلي|اعلى|اكتر|اكثر|اقل|افضل|احسن|اسوا|اوحش|غياب|غايب|مين|اسماء|اسم|نسبه|ريت|تسليم|استلام|وقت|ساعه|خصم|بونص|محفظ|تارجت|ميسنج|ناقص|مقاول/.test(n))return null;
   const hub=findHub(q),SP=secPred(n),inH=r=>hub?r[2]===hub:SP(r),W=hub?' في '+hub:'';
   const all=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);if(!all.length)return null;const last=all[all.length-1];const td=ymd(new Date());
