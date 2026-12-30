@@ -68,10 +68,10 @@ button{cursor:pointer}
 #pgOv .pgli b{font-size:15px}
 #pgOv .pggd{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;direction:ltr;margin-bottom:12px;grid-auto-flow:row}
 #pgOv .pgwi{position:relative;direction:rtl;min-width:0;min-height:0;overflow:hidden;margin:0;display:flex;flex-direction:column}
-#pgOv .pgwk .pgk{height:100%;box-sizing:border-box}
+#pgOv .pgwk .pgk{height:100%;box-sizing:border-box;justify-content:center}#pgOv .pgwb{scrollbar-width:thin}#pgOv .pgwk .pgwb{overflow:hidden}
 #pgOv .pgwb{flex:1;min-height:0;overflow:auto}
 #pgOv .pggd.ed .pgwi{outline:2px dashed var(--warn);outline-offset:-2px;border-radius:12px}
-#pgOv .pgdh{cursor:grab;user-select:none;font-size:11.5px;color:var(--warn);background:var(--warnbg);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;border-radius:10px 10px 0 0;touch-action:none}
+#pgOv .pgdh{position:absolute;top:0;left:0;right:0;z-index:4;opacity:.92;cursor:grab;user-select:none;font-size:11.5px;color:var(--warn);background:var(--warnbg);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;border-radius:10px 10px 0 0;touch-action:none}
 #pgOv .pgdh button{border:0;background:none;color:var(--bad);cursor:pointer;font-size:13px}
 #pgOv .pgrz{position:absolute;right:3px;bottom:1px;cursor:nwse-resize;color:var(--warn);font-size:16px;line-height:1;z-index:3;user-select:none;touch-action:none}
 #pgOv .pgwi.drg{opacity:.75;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.18)}
@@ -1111,14 +1111,14 @@ function pgRender(){const P=PG.cur,o=pgEl();if(!P)return;const c=P.cfg,D=P.D;con
   pgWire(o)}
 
 const PGROW=46,PGCOLS=12;
-function pgDefLay(P,nk){const L2=[];const kw=Math.max(2,Math.floor(12/Math.max(1,nk)));for(let k=0;k<nk;k++)L2.push({id:'k'+k,x:12-kw*(k+1)<0?0:12-kw*(k+1),y:0,w:kw,h:2});L2.push({id:'chart',x:0,y:2,w:12,h:7});L2.push({id:'table',x:0,y:9,w:12,h:9});return L2}
+function pgDefLay(P,nk){const L2=[];const b=Math.floor(12/Math.max(1,nk)),ex=12-b*nk;let r=12;for(let k=0;k<nk;k++){const w=b+(k<ex?1:0);r-=w;L2.push({id:'k'+k,x:Math.max(0,r),y:0,w,h:2})}L2.push({id:'chart',x:0,y:2,w:12,h:7});L2.push({id:'table',x:0,y:9,w:12,h:9});return L2}
 function pgLay(P,nk){const c=P.cfg;if(!c.lay||!Array.isArray(c.lay))c.lay=pgDefLay(P,nk);const ids=new Set(c.lay.map(x=>x.id));const want=[...Array(nk)].map((_,k)=>'k'+k).concat(['chart','table']);const d=pgDefLay(P,nk);want.forEach(id=>{if(!ids.has(id)&&!(c.hid2||[]).includes(id)){const z=d.find(x=>x.id===id);const my=Math.max(0,...c.lay.map(x=>x.y+x.h));c.lay.push(Object.assign({},z,{y:my}))}});c.lay=c.lay.filter(x=>want.includes(x.id));return c.lay}
 function pgHiddenW(P){const H=P.cfg.hid2||[];if(!H.length)return'';const nm=id=>id==='chart'?'الرسم':id==='table'?'الجدول':'كارت '+(+id.slice(1)+1);return'<select class="pgin" id="pgAddW"><option value="">➕ رجّع خانة</option>'+H.map(id=>`<option value="${id}">${nm(id)}</option>`).join('')+'</select>'}
 function pgPack(L2,mv){const placed=[];const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;const order=L2.slice().sort((a,b)=>(a===mv?-1:b===mv?1:a.y-b.y||a.x-b.x));order.forEach(it=>{if(it!==mv){while(placed.some(p=>ov(p,it)))it.y++}placed.push(it)});
   /* float up */ L2.slice().sort((a,b)=>a.y-b.y).forEach(it=>{if(it===mv)return;while(it.y>0){it.y--;if(L2.some(p=>p!==it&&ov(p,it))){it.y++;break}}})}
 function pgGrid(P,rows,vis){const c=P.cfg,g=document.getElementById('pgGd');if(!g)return;const K=pgKpis(P,rows);const L2=pgLay(P,K.length).filter(x=>!(c.hid2||[]).includes(x.id));
   const gw=g.clientWidth||1100,cw=(gw-(PGCOLS-1)*10)/PGCOLS;g.style.gridAutoRows=PGROW+'px';
-  g.innerHTML=L2.map(it=>{let body='',cls='pgcard pgwi';if(it.id[0]==='k'){body=K[+it.id.slice(1)]||'';cls='pgwi pgwk'}else if(it.id==='chart'){const W=it.w*cw+(it.w-1)*10-26,H=it.h*PGROW+(it.h-1)*10-(PG.edit?78:58);body=c.chart==='none'?'<p class="pgmu">الرسم مقفول من الإعدادات</p>':`<div class="pgct"><button class="pgb${c.chart==='bar'?' on':''}" data-ch="bar">أعمدة</button><button class="pgb${c.chart==='line'?' on':''}" data-ch="line">كيرف</button></div>${pgChart(P,rows,W,H)}`}else{body=`<div class="pgtw" style="height:100%">${pgTable(P,vis,rows)}</div>`}
+  g.innerHTML=L2.map(it=>{let body='',cls='pgcard pgwi';if(it.id[0]==='k'){body=K[+it.id.slice(1)]||'';cls='pgwi pgwk'}else if(it.id==='chart'){const W=it.w*cw+(it.w-1)*10-26,H=it.h*PGROW+(it.h-1)*10-66;body=c.chart==='none'?'<p class="pgmu">الرسم مقفول من الإعدادات</p>':`<div class="pgct"><button class="pgb${c.chart==='bar'?' on':''}" data-ch="bar">أعمدة</button><button class="pgb${c.chart==='line'?' on':''}" data-ch="line">كيرف</button></div>${pgChart(P,rows,W,H)}`}else{body=`<div class="pgtw" style="height:100%">${pgTable(P,vis,rows)}</div>`}
     return`<div class="${cls}" data-w="${it.id}" style="grid-column:${it.x+1} / span ${it.w};grid-row:${it.y+1} / span ${it.h}">${PG.edit?`<div class="pgdh" data-drag="${it.id}">⠿ اسحب<button data-hw="${it.id}" title="اخفي">✕</button></div><div class="pgrz" data-rz="${it.id}">◢</div>`:''}<div class="pgwb">${body}</div></div>`}).join('');
   if(PG.edit)pgDnD(P,g,cw)}
 function pgDnD(P,g,cw){const c=P.cfg;const cell=(dx,dy)=>({cx:Math.round(dx/(cw+10)),cy:Math.round(dy/(PGROW+10))});
