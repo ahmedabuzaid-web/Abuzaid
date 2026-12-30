@@ -1388,7 +1388,7 @@ async function extraQ(q,n){
 
 // ===== طبقة الفهم والحوار =====
 window.__CTX=window.__CTX||null;
-const PERW=/(النهارده|انهارده|النهاردة|امبارح|إمبارح|اول امبارح|الاسبوع ده|الاسبوع اللي فات|الاسبوع الي فات|الاسبوع الماضي|الشهر ده|الشهر اللي فات|الشهر الماضي|اخر \d+ ايام|اخر اسبوع|يوم \d{1,2}(?:[\/-]\d{1,2})?|\d{4}-\d{2}-\d{2})/;
+const PERW=/((?:من\s*)?(?:اول|أول)\s*الشهر(?:\s*(?:لحد|لغايه)\s*(?:النهارده|انهارده))?|(?:من\s*)?(?:اول|أول)\s*السنه|السنه دي|النهارده|انهارده|النهاردة|امبارح|إمبارح|اول امبارح|الاسبوع ده|الاسبوع اللي فات|الاسبوع الي فات|الاسبوع الماضي|الشهر ده|الشهر اللي فات|الشهر الماضي|اخر \d+ ايام|اخر اسبوع|يوم \d{1,2}(?:[\/-]\d{1,2})?|\d{4}-\d{2}-\d{2})/;
 const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 // تصحيح أخطاء الكتابة في أسماء الفروع والكلمات المهمة
 const KEYW=['غياب','تسليم','استلام','مناديب','مندوب','الخصومات','البونص','المقفولين','لوكيشن','ترتيب','ريت','تقرير','ترند','متابعه','المختفيين','الشهر','الاسبوع','النهارده','امبارح','محفظه','مقاول','جدول','مقارنه','قارن'];
@@ -1578,7 +1578,29 @@ async function workedQ(q,n){
   for(const d of ds){const g=await dayAll(d);if(!g)continue;const c=STARS.filter(r=>inH(r)&&g(r[0])).length;sum+=c;rows.push([d,DN[new Date(d+'T12:00Z').getUTCDay()],c])}
   if(!rows.length)return null;const av=sum/rows.length;
   return{text:`👷 الشغالين يومياً${W} ، ${lb} (${rows.length} يوم شغل):\nالمتوسط ${av.toFixed(1)} مندوب في اليوم${rows.some(r=>r[0]===td)?'\nℹ️ النهارده لسه شغال، والعدد بيزيد مع كل أبديت.':''}`,...tbl(['التاريخ','اليوم','الشغالين'],rows)}}
-async function answer1(q2){   {try{const wq=await workedQ(q2,norm(q2));if(wq)return wq}catch(e){console.log('worked',e)}}
+
+async function leftQ(q,n){
+  if(!/مشي|مشيو|مشوا|ساب|سابو|سابوا|استقال|اتقفل|قفلوا|اتشال|خرج من الشركه|left|leav/.test(n))return null;
+  if(/خرج(وا)?\s*(ب|الساعه|امتي)/.test(n))return null;
+  const hub=findHub(q),SP=secPred(n),inH=r=>hub?r[2]===hub:SP(r),W=hub?' من '+hub:'';
+  const dt=v=>{if(!v)return '';try{const d=pd(v);if(d&&!isNaN(d))return ymd(d)}catch(e){}return String(v).slice(0,10)};
+  const td=ymd(new Date());let from,to=td,lb;
+  const nd=n.match(/(?:اخر|آخر)\s*(\d{1,3})\s*(?:يوم|ايام|أيام)/);
+  if(/النهارده|انهارده/.test(n)&&!/اول الشهر|أول الشهر/.test(n)){from=td;lb='النهارده'}
+  else if(/امبارح|إمبارح|امس/.test(n)){const d=new Date();d.setDate(d.getDate()-1);from=to=ymd(d);lb='امبارح'}
+  else if(/الاسبوع اللي فات|الأسبوع اللي فات/.test(n)){const e=new Date();e.setDate(e.getDate()-((e.getDay()+1)%7)-1);const s=new Date(e);s.setDate(s.getDate()-6);from=ymd(s);to=ymd(e);lb='الأسبوع اللي فات'}
+  else if(/الاسبوع|الأسبوع/.test(n)){const s=new Date();s.setDate(s.getDate()-((s.getDay()+1)%7));from=ymd(s);lb='الأسبوع ده'}
+  else if(nd){const s=new Date();s.setDate(s.getDate()-(+nd[1]-1));from=ymd(s);lb='آخر '+nd[1]+' يوم'}
+  else if(/الشهر اللي فات|الشهر الماضي/.test(n)){const e=new Date();e.setDate(0);from=ymd(e).slice(0,8)+'01';to=ymd(e);lb='الشهر اللي فات'}
+  else if(/السنه|السنة/.test(n)){from=td.slice(0,4)+'-01-01';lb='من أول السنة'}
+  else{from=td.slice(0,8)+'01';lb='من أول الشهر'}
+  const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
+  const L2=STARS.filter(r=>inH(r)&&!act(r)).map(r=>({r,d:dt(r[10])})).filter(o=>o.d&&o.d>=from&&o.d<=to).sort((a,b)=>b.d.localeCompare(a.d));
+  const head=`🚪 المناديب اللي مشيوا${W} ، ${lb} (${from===to?from:from+' لـ '+to}): ${fmt(L2.length)} مندوب\n(اليوزر اتقفل وآخر يوم شغل في الفترة دي)`;
+  if(!L2.length)return head;
+  if(!hub&&!/مين|اسماء|اسم|جدول|تفاصيل/.test(n)){const M=new Map();L2.forEach(o=>M.set(o.r[2],(M.get(o.r[2])||0)+1));const rows=[...M].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v]);return{text:head,...tbl(['الـ HUB','مشيوا'],rows)}}
+  return{text:head,...tbl(['المندوب','الـ HUB','آخر يوم شغل','سبب القفل'],L2.slice(0,300).map(o=>[o.r[1],o.r[2],o.d,o.r[5]||'']))}}
+async function answer1(q2){   {try{const lq=await leftQ(q2,norm(q2));if(lq)return lq}catch(e){console.log('left',e)}}   {try{const wq=await workedQ(q2,norm(q2));if(wq)return wq}catch(e){console.log('worked',e)}}
   {try{const rr=await rulesQ(q2,norm(q2));if(rr)return rr}catch(e){console.log('rules',e)}}
   {try{const w=await whyQ(q2,norm(q2));if(w)return w}catch(e){console.log('why',e)}}
   return await answer0(q2)}
@@ -1869,7 +1891,7 @@ function place(){const r=btn.getBoundingClientRect(),pw=pan.offsetWidth||380,ph=
   if(x==null){x=r.left+r.width/2>vw/2?r.right-pw:r.left}x=Math.max(8,Math.min(x,vw-pw-8));
   Object.assign(pan.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
 
-function toggle(){$('cbTip').hidden=true;if(PIP){PIP.focus();return}const h=pan.hidden;pan.hidden=!h;if(h){place();restore();if(!log.children.length){if(MEM.n>0)add(`أهلاً تاني يا ${nick()} 👋 بوصلة معاك.`+(MEM.last?`\nآخر مرة سألتني عن: "${MEM.last}"`:'')+'\nأقدر أساعدك في إيه النهارده؟','b');else add('أهلاً، أنا بوصلة 🧭\nمساعدك الشخصي المخصص لفريق الـ Fleet في بوسطة، وموجود عشان أساعدك في شغلك اليومي وأوفرلك وقت.\nبوصلتك لأي معلومة عن المناديب والهبات والكونتراكتورز.\n\nاسألني بالعربي أو بالإنجليزي، وأنا أجيبلك:\n• بيانات أي مندوب وأداؤه\n• غياب الهبات والريت\n• جداول وكيرفات وحسابات\n• البونص والخصومات والرولز\n\nاسحبني لأي مكان، ولو عايزني أفضل معاك وانت شغال في برنامج تاني دوس ⧉ فوق.\nاكتب "مساعدة" عشان تشوف أمثلة.','b')}MEM.n++;saveMem();;$('cbI').focus()}}
+function toggle(){$('cbTip').hidden=true;if(PIP){PIP.focus();return}const h=pan.hidden;pan.hidden=!h;if(h){place();restore();if(!log.children.length){if(MEM.n>0)add(`أهلاً تاني يا ${nick()} 👋 بوصلة معاك.`+'\nأقدر أساعدك في إيه النهارده؟','b');else add('أهلاً، أنا بوصلة 🧭\nمساعدك الشخصي المخصص لفريق الـ Fleet في بوسطة، وموجود عشان أساعدك في شغلك اليومي وأوفرلك وقت.\nبوصلتك لأي معلومة عن المناديب والهبات والكونتراكتورز.\n\nاسألني بالعربي أو بالإنجليزي، وأنا أجيبلك:\n• بيانات أي مندوب وأداؤه\n• غياب الهبات والريت\n• جداول وكيرفات وحسابات\n• البونص والخصومات والرولز\n\nاسحبني لأي مكان، ولو عايزني أفضل معاك وانت شغال في برنامج تاني دوس ⧉ فوق.\nاكتب "مساعدة" عشان تشوف أمثلة.','b')}MEM.n++;saveMem();;$('cbI').focus()}}
 function setPos(x,y){const w=btn.offsetWidth;x=Math.max(6,Math.min(x,innerWidth-w-6));y=Math.max(6,Math.min(y,innerHeight-w-6));Object.assign(btn.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
 
 let st=null;
