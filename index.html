@@ -1903,7 +1903,11 @@ function greet(){if(greeted||PIP||!pan.hidden)return;greeted=true;let first=true
   const r=btn.getBoundingClientRect(),w=Math.min(240,innerWidth-16);const left=r.left+r.width/2>innerWidth/2?r.right-w:r.left;const top=r.top>90?r.top-t.offsetHeight-10:r.bottom+10;
   Object.assign(t.style,{left:Math.max(8,Math.min(left,innerWidth-w-8))+'px',top:top+'px',width:w+'px'});t.onclick=()=>{t.hidden=true;toggle()};setTimeout(()=>t.hidden=true,8000)}
 const home=pan.parentNode,nextSib=pan.nextSibling;
-$('cbX').onclick=()=>{if(PIP){PIP.close();return}pan.hidden=true};
+function pipMini(on){if(!PIP)return;const d=PIP.document;let b=d.getElementById('pipBub');
+  if(!b){b=d.createElement('button');b.id='pipBub';b.type='button';b.title='افتح بوصلة';b.style.cssText='position:fixed;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;border:0;background:#a6091c;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:none;align-items:center;justify-content:center;padding:0';const ic=document.querySelector('#cbBtn svg,#cbB svg,.cbbtn svg')||btn.querySelector('svg');b.innerHTML=ic?ic.outerHTML:'🧭';const s=b.querySelector('svg');if(s){s.setAttribute('width','52');s.setAttribute('height','52')}b.onclick=()=>pipMini(false);d.body.appendChild(b)}
+  if(on){pan.hidden=true;b.style.display='flex';d.body.style.background='transparent';try{PIP.resizeTo(110,110)}catch(e){}}
+  else{b.style.display='none';pan.hidden=false;d.body.style.background='';try{PIP.resizeTo(390,560)}catch(e){}setTimeout(()=>{const i=d.getElementById('cbI');i&&i.focus()},60)}}
+$('cbX').onclick=()=>{if(PIP){pipMini(true);return}pan.hidden=true};
 $('cbPop').onclick=async()=>{if(PIP){PIP.close();return}
   if(!('documentPictureInPicture' in window)){add('النافذة العايمة شغالة على كروم أو إيدج على الكمبيوتر بس. على الموبايل افتحني من الأيقونة.','b');return}
   try{PIP=await documentPictureInPicture.requestWindow({width:390,height:560});
