@@ -1076,8 +1076,19 @@ function pgChart(P,rows,SW,SH){const c=P.cfg,D=P.D;if(c.chart==='none'||!c.cy.le
   else{ys.forEach((j,k)=>{const pts=R.map((r,i)=>x(i)+','+y(val(r,j))).join(' ');s+=`<polyline points="${pts}" fill="none" stroke="${COL[k]}" stroke-width="2.5"/>`;R.forEach((r,i)=>{s+=`<circle cx="${x(i)}" cy="${y(val(r,j))}" r="3.5" fill="${COL[k]}"><title>${pgE(r[c.cx])}: ${pgE(r[j])}</title></circle>`;if(ys.length===1)s+=`<text x="${x(i)}" y="${y(val(r,j))+(n>18&&i%2?16:-8)}" font-size="${n>30?8:n>18?9:10}" text-anchor="middle" fill="var(--ink2)">${pgE(pgF(val(r,j),D.typ[j]==='p'))}</text>`})})}
   const rot=n>8;R.forEach((r,i)=>{const lb=String(r[c.cx]??'').replace(/ Hub$/i,'').replace(/^\d{4}-(\d{2})-(\d{2})$/,'$2/$1').slice(0,16);s+=rot?`<text transform="translate(${x(i)},${H-m.b+12}) rotate(-40)" font-size="10" text-anchor="end" fill="${i%2?'var(--info)':'var(--ink2)'}">${pgE(lb)}</text>`:`<text x="${x(i)}" y="${H-m.b+16}" font-size="11" text-anchor="middle" fill="var(--ink2)">${pgE(lb)}</text>`});
   s+='</svg>';const lg=ys.length>1?`<div class="pglg">${ys.map((j,k)=>`<span><i style="background:${COL[k]}"></i>${pgE(pgName(P,j))}</span>`).join('')}</div>`:'';return s+lg}
-function pgKpis(P,rows){const D=P.D,j=P.cfg.cy[0];const _k=rows.map(r=>String(r[P.cfg.cx]||''));const _lb=_k.length&&_k.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x))?'عدد الأيام':_k.filter(x=>/hub|settelment|giza|october/i.test(x)).length>_k.length/2?'عدد الفروع':'عدد البنود';const out=[`<div class="pgk"><small>${_lb}</small><b>${rows.length}</b></div>`];if(j==null||D.typ[j]==null||D.typ[j]==='t')return out;const p=D.typ[j]==='p';const v=rows.map(r=>({r,n:(pgN(r[j])||{}).n})).filter(o=>o.n!=null);if(!v.length)return out;const sum=v.reduce((a,o)=>a+o.n,0),mx=v.reduce((a,o)=>o.n>a.n?o:a),mn=v.reduce((a,o)=>o.n<a.n?o:a);const lab=o=>pgE(String(o.r[P.cfg.cx]||'').replace(/ Hub$/i,''));
-  if(!p)out.push(`<div class="pgk"><small>إجمالي ${pgE(pgName(P,j))}</small><b>${pgF(sum)}</b></div>`);out.push(`<div class="pgk"><small>المتوسط</small><b>${pgF(sum/v.length,p)}</b></div>`,`<div class="pgk ok"><small>الأعلى</small><b>${pgF(mx.n,p)}</b><em>${lab(mx)}</em></div>`,`<div class="pgk bad"><small>الأقل</small><b>${pgF(mn.n,p)}</b><em>${lab(mn)}</em></div>`);return out}
+function pgKpis(P,rows){const D=P.D,c=P.cfg,j=c.cy[0];const K=rows.map(r=>String(r[c.cx]||''));
+  if(D.cols[c.cx]==='البند'||j==null||D.typ[j]==null||D.typ[j]==='t')return[];
+  const isD=K.length&&K.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)),isH=!isD&&K.filter(x=>/hub|settelment|giza|october/i.test(x)).length>K.length/2;
+  const unit=isD?'يوم':isH?'فرع':'';const nm=pgName(P,j),p=D.typ[j]==='p';const td=ymd(new Date());
+  const v=rows.map(r=>({r,n:(pgN(r[j])||{}).n})).filter(o=>o.n!=null);if(!v.length)return[];
+  const sum=v.reduce((a,o)=>a+o.n,0),mx=v.reduce((a,o)=>o.n>a.n?o:a),mn=v.reduce((a,o)=>o.n<a.n?o:a);
+  const lab=o=>{const k=String(o.r[c.cx]||'').replace(/ Hub$/i,'');return pgE(isD?k.replace(/^\d{4}-(\d{2})-(\d{2})$/,'$2/$1')+(k===td?' (النهارده لسه شغال)':''):k)};
+  const additive=!p&&/تسليم|استلام|فشل|كاش|cod|شحن|بونص|خصم|محفظ/i.test(nm)||(!p&&isH);
+  const out=[`<div class="pgk"><small>${isD?'عدد الأيام':isH?'عدد الفروع':'العدد'}</small><b>${rows.length}</b></div>`];
+  if(additive)out.push(`<div class="pgk"><small>إجمالي ${pgE(nm)}</small><b>${pgF(sum)}</b></div>`);
+  out.push(`<div class="pgk"><small>متوسط ${pgE(nm)}${unit?' في ال'+unit:''}</small><b>${pgF(sum/v.length,p)}</b></div>`,
+   `<div class="pgk ok"><small>${unit?'أعلى '+unit:'الأعلى'}</small><b>${pgF(mx.n,p)}</b><em>${lab(mx)}</em></div>`,
+   `<div class="pgk bad"><small>${unit?'أقل '+unit:'الأقل'}</small><b>${pgF(mn.n,p)}</b><em>${lab(mn)}</em></div>`);return out}
 function pgTable(P,vis,rows){const c=P.cfg,D=P.D,j0=c.cy[0];let mx=0;if(j0!=null&&D.typ[j0]!=='t')mx=Math.max(1,...rows.map(r=>(pgN(r[j0])||{n:0}).n));
   const th=vis.map(i=>`<th data-s="${i}">${pgE(pgName(P,i))}${c.sort&&c.sort.c===i?(c.sort.asc?' ▲':' ▼'):''}</th>`).join('');
   const tr=rows.map((r,k)=>'<tr>'+vis.map(i=>{let st='';if(i===j0&&mx){const n=(pgN(r[i])||{n:0}).n;st=` style="background:linear-gradient(to left,var(--brandbg) ${Math.max(0,Math.min(100,n/mx*100))}%,transparent 0)"`}return`<td${D.typ[i]!=='t'?' class="n"':''}${st}>${pgE(r[i])}</td>`}).join('')+'</tr>').join('');
