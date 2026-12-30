@@ -731,7 +731,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==(VIEW||
 /* ---------- hub ---------- */
 let HCUR=null,HF='all',HS={k:'rate',asc:true},GK=2,GK2=9;
 const GI={hub:[2,9,'building-warehouse'],con:[9,2,'briefcase']};
-function setLabels(){const c=VIEW==='con';$('hqL').textContent=t(c?'csearch':'hsearch');hq.placeholder=t(c?'csearchPh':'hsearchPh');$('heH').textContent=t(c?'cemptyH':'hemptyH');$('heP').textContent=t(c?'cemptyP':'hemptyP');$('g2h').textContent=c?'Hub':t('contractor');$('heI').className=$('hav').className='ti ti-'+GI[VIEW||'hub'][2]}
+function setLabels(){const c=VIEW==='con';$('hqL').textContent=t(c?'csearch':'hsearch');hq.placeholder=t(c?'csearchPh':'hsearchPh');$('heH').textContent=t(c?'cemptyH':'hemptyH');$('heP').textContent=t(c?'cemptyP':'hemptyP');$('g2h').textContent=c?'Hub':t('contractor');$('heI').className=$('hav').className='ti ti-'+(GI[VIEW]||GI.hub)[2]}
 function setGroup(v){[GK,GK2]=GI[v];HCUR=null;hq.value='';$('hprof').hidden=true;$('hempty').hidden=false;setLabels()}
 const hq=$('hq'),hlist=$('hlist');
 const hubs=()=>[...new Set(VIS().map(r=>r[GK]).filter(Boolean))].filter(x=>!/^katamya( hub)?$/i.test(String(x).trim())).sort();
@@ -1399,14 +1399,14 @@ function fixTypos(q){const toks=q.split(/\s+/);const keys=[...Object.keys(typeof
 function resolveFollow(q){const C=window.__CTX;const n=norm(q);if(!C)return q;
   const short=n.split(' ').length<=5;const starts=/^(و(?=\s)|طب|طيب|طب و|وفي|و في|وبالنسبه|بالنسبه ل|بالنسبة|ونفس|نفس الكلام|نفس السؤال|كمان|والـ?|وايه|وامبارح|والنهارده|وال)/.test(n);
   const hasIntent=/غياب|غايب|تسليم|استلام|ريت|مناديب|مندوب|خصم|بونص|لوكيشن|ترتيب|تقرير|ترند|متابعه|كاش|فشل|محفظ|مقاول|جدول|قارن|اسم|مهارات|مساعده/.test(n);
-  const remT=norm(q.replace(PERW,'')).replace(/[؟?!.،,]/g,' ').split(/\s+/).filter(Boolean).filter(t=>!['في','ف','فرع','هب','بتاع','ل','و','طب','طيب'].includes(t)&&!findHub(t));
+  const remT=norm(q.replace(PERW,'')).replace(/[؟?!.،,]/g,' ').split(/\s+/).filter(Boolean).filter(t=>!['في','ف','فرع','هب','بتاع','ل','و','طب','طيب','يوميا','يومي','يومياً','جدول','بالايام','كل','يوم','لحد','النهارده','من','اعرضها','في جدول'].includes(t)&&!findHub(t));const xtra=/يومي|يوميا|جدول|كل يوم|بالايام/.test(n)?' يوميا':'';
   const onlyHP=remT.length===0&&PERW.test(q)&&!findHub(q);
   const pronoun=/^(و|طب|طيب)?\s*(مين|هما|هم|سميهم|اسمائهم|التفاصيل|بالتفصيل|تفاصيل|ليه|ايه السبب|السبب)/.test(n)&&n.split(' ').length<=3;
   if(!(short&&(starts||onlyHP||pronoun)&&!(hasIntent&&!starts&&!pronoun)))return q;
   const nh=findHub(q),ph=(q.match(PERW)||[])[0];let base=C.q;
   if(!nh&&!ph){ if(/^(مين|مين هم|هما مين|سميهم|اسمائهم|وريني|اعرضهم|التفاصيل|بالتفصيل|اكتر|تفاصيل)/.test(n.replace(/^(و|طب|طيب)\s*/,''))){if(/غياب|غايب|غاب/.test(norm(base))&&!/مين/.test(norm(base)))return 'مين غايب '+base.replace(/^.*?(غياب|الغياب)\s*/,'');return base}
     if(/^(ليه|ايه السبب|السبب)/.test(n.replace(/^(و|طب|طيب)\s*/,''))&&C.hub)return 'ليه الريت واطي في '+C.hub;return q}
-  if(ph){if(PERW.test(base))base=base.replace(PERW,ph);else base=base+' '+ph}
+  if(ph){if(PERW.test(base))base=base.replace(PERW,ph);else base=base+' '+ph}if(xtra&&!/يومي|يوميا/.test(base))base+=xtra;
   if(nh){const oh=C.hub;if(oh&&findHub(base)===oh){const toks=base.split(/\s+/);const out=[];let rep=false;for(let i=0;i<toks.length;i++){const one=toks[i],two=toks.slice(i,i+2).join(' ');if(!rep&&findHub(one)!==oh&&findHub(two)===oh&&findHub(toks[i+1]||'.')!==oh){out.push(q.replace(PERW,'').replace(/^(و|طب|طيب|وفي|و في)\s*/,'').trim());i++;rep=true;continue}if(!rep&&findHub(one)===oh){out.push(q.replace(PERW,'').replace(/^(و|طب|طيب|وفي|و في)\s*/,'').trim());rep=true;continue}out.push(one)}base=rep?out.join(' '):base+' في '+q}else base=base+' في '+q.replace(/^(و|طب|طيب|وفي|و في)\s*/,'')}
   return base}
 // قاموس المصطلحات
@@ -1660,6 +1660,7 @@ async function answer(q){q=cleanQ(q);const n0=norm(q);
   let q2=resolveFollow(q);let r=await answer1(q2);
   if(isFail(r)){const f=fixTypos(q2);if(f!==q2){const r2=await answer1(f);if(!isFail(r2)){q2=f;r=r2}}}
   if(isFail(r)){const sg=suggest(q2);return{text:'مش متأكد فهمت قصدك 🤔 تقصد واحد من دول؟ ولو لأ، اكتب السؤال بشكل تاني (اسم الفرع + اللي عايزه + الفترة).',chips:sg}}
+  q2=q2.replace(/\b(في)\s+في\b/g,'في').replace(/في\s+في\s/g,'في ');
   if(q2!==q){if(typeof r==='string')r=`(فهمت سؤالك كده: "${q2}")\n`+r;else if(r&&typeof r==='object')r={...r,text:`(فهمت سؤالك كده: "${q2}")\n`+(r.text||'')}}
   if(findHub(q2)||findStars(q2).length===1||/غياب|غايب|تسليم|استلام|ريت|مناديب|مندوب|خصم|بونص|ترتيب|تقرير|ترند|متابعه|كاش|فشل|محفظ|مقاول|جدول|قارن|اسم/.test(norm(q2)))window.__CTX={q:q2,hub:findHub(q2)};return r}
 window.__bzA=q=>answer(q);window.__bzH=q=>findHub(q);const FILL=/^(?:\s*(?:يا\s*بوصله|يا\s*بوصلة|بقولك\s*ايه|بقولك|عايز\s*اعرف|عاوز\s*اعرف|محتاج\s*اعرف|حابب\s*اعرف|ممكن\s*تقولي|ممكن\s*تعرفني|ممكن|لو\s*سمحت|من\s*فضلك|قولي|قولّي|هاتلي|هات|وريني|ورّيني|اعرضلي|طلعلي|جيبلي|تجبلي|عايز|عاوز|محتاج|طب|طيب|بص|please|pls)[\s،,:]+)+/i;
