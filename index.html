@@ -1617,17 +1617,18 @@ async function exactQ(q,n){
   // مقاييس الشحنات
   const MET=[['ريت','ريت|نسبه التسليم|نسبة التسليم|rate'],['تسليم','تسليم|سلم|اتسلم'],['استلام','استلام|استلم|خرج بكام|شحنات طالعه'],['فشل','فشل|فاشل'],['كاش','كاش|cod|تحصيل']];
   const want=MET.filter(([k,re])=>new RegExp(re).test(n)).map(x=>x[0]);
-  if(!want.length||rank||/ترند|تقرير|ملخص|ليه|سبب|مقاول|خصم|بونص|محفظ|تارجت|استاندر|ستاندر/.test(n))return null;
+  const isCmp=/قارن|مقارنه|مقارنة|مقابل|قصاد|vs/.test(n)&&(n.match(new RegExp(PERW.source,'g'))||[]).length>=2;if(isCmp&&!want.length)want.push('استلام','تسليم','ريت');
+  if(!want.length||(rank&&!isCmp)||/ترند|تقرير|ملخص|ليه|سبب|مقاول|خصم|بونص|محفظ|تارجت|استاندر|ستاندر/.test(n))return null;
   if(want.includes('ريت')&&want.includes('تسليم')&&!/عدد|كام/.test(n))want.splice(want.indexOf('تسليم'),1);
   const all=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);if(!all.length)return null;const last=all[all.length-1],td=ymd(new Date());
   const yd=(()=>{const i=all.indexOf(td);return all[(i>=0?i:all.length)-1]||last})();
   const pick=s=>{if(/امبارح|إمبارح|امس/.test(s))return{ds:[yd],lb:'امبارح ('+yd+')'};if(/الشهر اللي فات|الشهر الماضي/.test(s)){const m=new Date(last+'T12:00Z');m.setUTCDate(0);const k=m.toISOString().slice(0,7);return{ds:all.filter(d=>d.startsWith(k)),lb:'الشهر اللي فات'}}
     if(/الشهر|اول الشهر/.test(s))return{ds:all.filter(d=>d.startsWith(last.slice(0,7))),lb:'من أول الشهر'};if(/الاسبوع/.test(s)){const e=new Date(last+'T12:00Z');e.setUTCDate(e.getUTCDate()-((e.getUTCDay()+1)%7));return{ds:all.filter(d=>d>=ymd(e)),lb:'الأسبوع ده'}}
-    const nd=s.match(/اخر\s*(\d{1,2})\s*(?:يوم|ايام)/);if(nd)return{ds:all.slice(-+nd[1]),lb:'آخر '+nd[1]+' يوم'};const pk=typeof pickDate==='function'?pickDate(q):null;if(pk&&all.includes(pk))return{ds:[pk],lb:pk};return{ds:[last],lb:last===td?'النهارده ('+td+')':last}};
+    const nd=s.match(/اخر\s*(\d{1,2})\s*(?:يوم|ايام)/);if(nd)return{ds:all.slice(-+nd[1]),lb:'آخر '+nd[1]+' يوم'};const pk=typeof pickDate==='function'?pickDate(s):null;if(pk&&all.includes(pk))return{ds:[pk],lb:pk===td?'النهارده ('+td+')':pk===yd?'امبارح ('+yd+')':pk};return{ds:[last],lb:last===td?'النهارده ('+td+')':last}};
   const calc=async ds=>{let rec=0,ok=0,fl=0,cod=0,w=0,dd=[];for(const d of ds){const g=await dayAll(d);if(!g)continue;let r1=0,o1=0,f1=0,c1=0,w1=0;STARS.forEach(r=>{if(!inH(r))return;const x=g(r[0]);if(!x)return;w1++;r1+=+x[2]||0;o1+=+x[3]||0;f1+=+x[4]||0;c1+=+x[5]||0});rec+=r1;ok+=o1;fl+=f1;cod+=c1;w+=w1;dd.push([d,r1,o1,f1,c1])}return{rec,ok,fl,cod,dd}};
   const line=(k,o)=>k==='ريت'?`الريت: ${o.rec?(o.ok/o.rec*100).toFixed(1):0}% (${fmt(o.ok)} تسليم من ${fmt(o.rec)} استلام)`:k==='تسليم'?`تسليم: ${fmt(o.ok)}`:k==='استلام'?`استلام: ${fmt(o.rec)}`:k==='فشل'?`فشل: ${fmt(o.fl)}`:`كاش: ${fmt(o.cod)} ج`;
   // مقارنة يومين/فترتين
-  if(/قارن|مقارنه|مقارنة|مقابل|قصاد|vs/.test(n)){const parts=n.split(/\s(?:و|مع|ب|قصاد|مقابل|vs)\s/).filter(s=>PERW.test(s));if(parts.length>=2){const A=pick(parts[0]),B=pick(parts[1]);const a=await calc(A.ds),b=await calc(B.ds);const ks=want;
+  if(isCmp){const parts=n.split(/\s(?:و|مع|ب|قصاد|مقابل|vs)\s/).filter(s=>PERW.test(s));if(parts.length>=2){const A=pick(parts[0]),B=pick(parts[1]);const a=await calc(A.ds),b=await calc(B.ds);const ks=want;
       return `⚖️ ${hub||'كل الفروع'}: ${A.lb} مقابل ${B.lb}\n`+ks.map(k=>{const va=k==='ريت'?(a.rec?a.ok/a.rec*100:0):k==='تسليم'?a.ok:k==='استلام'?a.rec:k==='فشل'?a.fl:a.cod,vb=k==='ريت'?(b.rec?b.ok/b.rec*100:0):k==='تسليم'?b.ok:k==='استلام'?b.rec:k==='فشل'?b.fl:b.cod;const df=va-vb;return `${k}: ${k==='ريت'?va.toFixed(1)+'%':fmt(va)} / ${k==='ريت'?vb.toFixed(1)+'%':fmt(vb)} (${df>=0?'▲ +':'▼ '}${k==='ريت'?df.toFixed(1)+'%':fmt(df)})`}).join('\n')}}
   const R=pick(n);const o=await calc(R.ds);if(!o.dd.length)return null;
   const daily=R.ds.length>1&&/يومي|يوميا|كل يوم|جدول/.test(n);
