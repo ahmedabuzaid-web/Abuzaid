@@ -66,6 +66,17 @@ button{cursor:pointer}
 #pgOv .pglg{display:flex;gap:12px;font-size:12px;color:var(--ink2);margin-top:4px}#pgOv .pglg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px}
 #pgOv .pggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 #pgOv .pgli b{font-size:15px}
+#pgOv .pggd{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;direction:ltr;margin-bottom:12px;grid-auto-flow:row}
+#pgOv .pgwi{position:relative;direction:rtl;min-width:0;min-height:0;overflow:hidden;margin:0;display:flex;flex-direction:column}
+#pgOv .pgwk .pgk{height:100%;box-sizing:border-box}
+#pgOv .pgwb{flex:1;min-height:0;overflow:auto}
+#pgOv .pggd.ed .pgwi{outline:2px dashed var(--warn);outline-offset:-2px;border-radius:12px}
+#pgOv .pgdh{cursor:grab;user-select:none;font-size:11.5px;color:var(--warn);background:var(--warnbg);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;border-radius:10px 10px 0 0;touch-action:none}
+#pgOv .pgdh button{border:0;background:none;color:var(--bad);cursor:pointer;font-size:13px}
+#pgOv .pgrz{position:absolute;right:3px;bottom:1px;cursor:nwse-resize;color:var(--warn);font-size:16px;line-height:1;z-index:3;user-select:none;touch-action:none}
+#pgOv .pgwi.drg{opacity:.75;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#pgOv .pgtb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--warnbg);border:1px solid var(--warn);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:var(--ink2)}
+#pgOv .pgt th.dov{outline:2px solid var(--brand)}
 .pgtoast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#a6091c;color:#fff;padding:10px 16px;border-radius:10px;z-index:1000;font-size:14px}
 </style>
 <style id="v2">
@@ -1056,17 +1067,17 @@ function pgView(P){const c=P.cfg,D=P.D;const vis=c.order.filter(i=>!c.hidden.inc
   if(c.sort){const j=c.sort.c,num=D.typ[j]!=='t';rows.sort((a,b)=>{let x=a[j],y=b[j];if(num){x=(pgN(x)||{n:-1e18}).n;y=(pgN(y)||{n:-1e18}).n;return c.sort.asc?x-y:y-x}return c.sort.asc?String(x).localeCompare(y,'ar'):String(y).localeCompare(x,'ar')})}
   if(c.limit>0)rows=rows.slice(0,c.limit);return{vis,rows}}
 const pgName=(P,i)=>P.cfg.names[i]||P.D.cols[i];
-function pgChart(P,rows){const c=P.cfg,D=P.D;if(c.chart==='none'||!c.cy.length)return'';const ys=c.cy.filter(i=>i<D.cols.length).slice(0,3);if(!ys.length)return'';const R=rows.slice(0,40);if(!R.length)return'';
-  const W=Math.max(320,(document.getElementById('pgOv').clientWidth||900)-80),H=280,m={t:26,r:16,b:70,l:52};const val=(r,j)=>(pgN(r[j])||{n:0}).n;
+function pgChart(P,rows,SW,SH){const c=P.cfg,D=P.D;if(c.chart==='none'||!c.cy.length)return'';const ys=c.cy.filter(i=>i<D.cols.length).slice(0,3);if(!ys.length)return'';const R=rows.slice(0,40);if(!R.length)return'';
+  const W=Math.max(240,SW||(document.getElementById('pgOv').clientWidth||900)-80),H=Math.max(160,SH||280),m={t:26,r:16,b:70,l:52};const val=(r,j)=>(pgN(r[j])||{n:0}).n;
   let mx=Math.max(1,...R.flatMap(r=>ys.map(j=>val(r,j))));const mn=Math.min(0,...R.flatMap(r=>ys.map(j=>val(r,j))));const y=v=>H-m.b-(H-m.t-m.b)*(v-mn)/(mx-mn||1);const n=R.length,bw=(W-m.l-m.r)/n;const x=i=>m.l+bw*(i+.5);
-  const COL=['var(--brand)','var(--info)','var(--warn)'];let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:${H}px;direction:ltr">`;
+  const COL=['var(--brand)','var(--info)','var(--warn)'];let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="direction:ltr;display:block">`;
   for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--mute)">${pgF(v,D.typ[ys[0]]==='p')}</text>`}
   if(c.chart==='bar'){const gw=Math.min(46,bw*.75),w1=gw/ys.length;R.forEach((r,i)=>ys.forEach((j,k)=>{const v=val(r,j),x0=x(i)-gw/2+k*w1,y0=y(Math.max(0,v)),hh=Math.abs(y(v)-y(0));s+=`<rect x="${x0}" y="${y0}" width="${Math.max(1,w1-1)}" height="${Math.max(1,hh)}" rx="2" fill="${COL[k]}"><title>${pgE(r[c.cx])}: ${pgE(r[j])}</title></rect>`;if(n<=25&&ys.length===1)s+=`<text x="${x(i)}" y="${y0-4}" font-size="10" text-anchor="middle" fill="var(--ink2)">${pgE(pgF(v,D.typ[j]==='p'))}</text>`}))}
   else{ys.forEach((j,k)=>{const pts=R.map((r,i)=>x(i)+','+y(val(r,j))).join(' ');s+=`<polyline points="${pts}" fill="none" stroke="${COL[k]}" stroke-width="2.5"/>`;R.forEach((r,i)=>{s+=`<circle cx="${x(i)}" cy="${y(val(r,j))}" r="3.5" fill="${COL[k]}"><title>${pgE(r[c.cx])}: ${pgE(r[j])}</title></circle>`;if(n<=20&&ys.length===1)s+=`<text x="${x(i)}" y="${y(val(r,j))-8}" font-size="10" text-anchor="middle" fill="var(--ink2)">${pgE(pgF(val(r,j),D.typ[j]==='p'))}</text>`})})}
   const rot=n>8;R.forEach((r,i)=>{const lb=String(r[c.cx]??'').replace(/ Hub$/i,'').slice(0,16);s+=rot?`<text transform="translate(${x(i)},${H-m.b+12}) rotate(-40)" font-size="10" text-anchor="end" fill="${i%2?'var(--info)':'var(--ink2)'}">${pgE(lb)}</text>`:`<text x="${x(i)}" y="${H-m.b+16}" font-size="11" text-anchor="middle" fill="var(--ink2)">${pgE(lb)}</text>`});
   s+='</svg>';const lg=ys.length>1?`<div class="pglg">${ys.map((j,k)=>`<span><i style="background:${COL[k]}"></i>${pgE(pgName(P,j))}</span>`).join('')}</div>`:'';return s+lg}
-function pgKpis(P,rows){const D=P.D,j=P.cfg.cy[0];const out=[`<div class="pgk"><small>عدد الصفوف</small><b>${rows.length}</b></div>`];if(j==null||D.typ[j]==null||D.typ[j]==='t')return out.join('');const p=D.typ[j]==='p';const v=rows.map(r=>({r,n:(pgN(r[j])||{}).n})).filter(o=>o.n!=null);if(!v.length)return out.join('');const sum=v.reduce((a,o)=>a+o.n,0),mx=v.reduce((a,o)=>o.n>a.n?o:a),mn=v.reduce((a,o)=>o.n<a.n?o:a);const lab=o=>pgE(String(o.r[P.cfg.cx]||'').replace(/ Hub$/i,''));
-  if(!p)out.push(`<div class="pgk"><small>إجمالي ${pgE(pgName(P,j))}</small><b>${pgF(sum)}</b></div>`);out.push(`<div class="pgk"><small>المتوسط</small><b>${pgF(sum/v.length,p)}</b></div>`,`<div class="pgk ok"><small>الأعلى</small><b>${pgF(mx.n,p)}</b><em>${lab(mx)}</em></div>`,`<div class="pgk bad"><small>الأقل</small><b>${pgF(mn.n,p)}</b><em>${lab(mn)}</em></div>`);return out.join('')}
+function pgKpis(P,rows){const D=P.D,j=P.cfg.cy[0];const out=[`<div class="pgk"><small>عدد الصفوف</small><b>${rows.length}</b></div>`];if(j==null||D.typ[j]==null||D.typ[j]==='t')return out;const p=D.typ[j]==='p';const v=rows.map(r=>({r,n:(pgN(r[j])||{}).n})).filter(o=>o.n!=null);if(!v.length)return out;const sum=v.reduce((a,o)=>a+o.n,0),mx=v.reduce((a,o)=>o.n>a.n?o:a),mn=v.reduce((a,o)=>o.n<a.n?o:a);const lab=o=>pgE(String(o.r[P.cfg.cx]||'').replace(/ Hub$/i,''));
+  if(!p)out.push(`<div class="pgk"><small>إجمالي ${pgE(pgName(P,j))}</small><b>${pgF(sum)}</b></div>`);out.push(`<div class="pgk"><small>المتوسط</small><b>${pgF(sum/v.length,p)}</b></div>`,`<div class="pgk ok"><small>الأعلى</small><b>${pgF(mx.n,p)}</b><em>${lab(mx)}</em></div>`,`<div class="pgk bad"><small>الأقل</small><b>${pgF(mn.n,p)}</b><em>${lab(mn)}</em></div>`);return out}
 function pgTable(P,vis,rows){const c=P.cfg,D=P.D,j0=c.cy[0];let mx=0;if(j0!=null&&D.typ[j0]!=='t')mx=Math.max(1,...rows.map(r=>(pgN(r[j0])||{n:0}).n));
   const th=vis.map(i=>`<th data-s="${i}">${pgE(pgName(P,i))}${c.sort&&c.sort.c===i?(c.sort.asc?' ▲':' ▼'):''}</th>`).join('');
   const tr=rows.map((r,k)=>'<tr>'+vis.map(i=>{let st='';if(i===j0&&mx){const n=(pgN(r[i])||{n:0}).n;st=` style="background:linear-gradient(to left,var(--brandbg) ${Math.max(0,Math.min(100,n/mx*100))}%,transparent 0)"`}return`<td${D.typ[i]!=='t'?' class="n"':''}${st}>${pgE(r[i])}</td>`}).join('')+'</tr>').join('');
@@ -1091,20 +1102,43 @@ function pgEditor(P){const c=P.cfg,D=P.D;const opt=(a,v)=>a.map(([k,l])=>`<optio
 function pgRender(){const P=PG.cur,o=pgEl();if(!P)return;const c=P.cfg,D=P.D;const {vis,rows}=pgView(P);const opt=(a,v)=>a.map(([k,l])=>`<option value="${pgE(k)}"${k===v?' selected':''}>${pgE(l)}</option>`).join('');
   const when=P.fresh?P.fresh.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'';
   o.innerHTML=`<div class="pgw"><div class="pghd"><div style="min-width:0"><div class="pgti">📊 ${pgE(P.title)}</div><div class="pgmu">❓ ${pgE(P.q||'')}${P.shared?` · 🔗 صفحة متشاركة${P.from?' من '+pgE(P.from):''}`:''} <span id="pgSt">${when?'· آخر تحديث '+when:''}</span></div></div>
-  <div class="pgbt"><button class="pgb" data-a="edit">✏️ تعديل</button>${P.shared?'<button class="pgb pri" data-a="keep">📥 احفظها عندي</button>':`<button class="pgb pri" data-a="save">📌 ${P.id?'حفظ التعديلات':'حفظ في صفحاتي'}</button>`}<button class="pgb" data-a="share">🔗 مشاركة</button><button class="pgb" data-a="xl">⬇️ Excel</button><button class="pgb" data-a="cp">📋 نسخ</button><button class="pgb" data-a="wa">💬 واتس</button><button class="pgb" data-a="list">📂 صفحاتي</button><button class="pgb x" data-a="close" aria-label="close">✕</button></div></div>
+  <div class="pgbt"><button class="pgb${PG.edit?' on':''}" data-a="edit">✏️ ${PG.edit?'خلصت تعديل':'تعديل الشكل'}</button>${P.shared?'<button class="pgb pri" data-a="keep">📥 احفظها عندي</button>':`<button class="pgb pri" data-a="save">📌 ${P.id?'حفظ التعديلات':'حفظ في صفحاتي'}</button>`}<button class="pgb" data-a="share">🔗 مشاركة</button><button class="pgb" data-a="xl">⬇️ Excel</button><button class="pgb" data-a="cp">📋 نسخ</button><button class="pgb" data-a="wa">💬 واتس</button><button class="pgb" data-a="list">📂 صفحاتي</button><button class="pgb x" data-a="close" aria-label="close">✕</button></div></div>
   <div class="pgfl"><label>📅 الفترة <select id="pgPer">${opt(PER,c.per)}</select></label><label>🏷️ القسم <select id="pgSec">${opt(SECS,c.sec)}</select></label><label>↔️ قارن مع <select id="pgCmp">${opt([['','من غير مقارنة'],...PER.slice(1)],c.cmp)}</select></label><button class="pgb" data-a="ref">🔄 تحديث</button><input class="pgin" id="pgSr" placeholder="🔎 دوّر في الجدول" value="${pgE(PG.srch||'')}"></div>
-  ${PG.edit?pgEditor(P):''}
-  <div class="pgks">${pgKpis(P,rows)}</div>
-  ${c.chart!=='none'?`<div class="pgcard"><div class="pgct"><button class="pgb${c.chart==='bar'?' on':''}" data-ch="bar">أعمدة</button><button class="pgb${c.chart==='line'?' on':''}" data-ch="line">كيرف</button></div>${pgChart(P,rows)}</div>`:''}
-  <div class="pgcard pgtw">${pgTable(P,vis,rows)}</div>${pgCmp(P)}</div>`;
+  ${PG.edit?`<div class="pgtb">✋ اسحب أي خانة من شريطها علشان تحركها، واسحب الركن ◢ علشان تكبرها أو تصغرها. وتقدر تسحب عناوين أعمدة الجدول يمين وشمال. <button class="pgb" data-a="set">⚙️ إعدادات الجدول والرسم</button><button class="pgb" data-a="lrs">↺ رجّع الترتيب</button>${pgHiddenW(P)}<button class="pgb pri" data-a="edit">✓ خلصت</button></div>`:''}
+  ${PG.edit&&PG.set?pgEditor(P):''}
+  <div class="pggd${PG.edit?' ed':''}" id="pgGd"></div>${pgCmp(P)}</div>`;
+  pgGrid(P,rows,vis);
   pgWire(o)}
+
+const PGROW=46,PGCOLS=12;
+function pgDefLay(P,nk){const L2=[];const kw=Math.max(2,Math.floor(12/Math.max(1,nk)));for(let k=0;k<nk;k++)L2.push({id:'k'+k,x:12-kw*(k+1)<0?0:12-kw*(k+1),y:0,w:kw,h:2});L2.push({id:'chart',x:0,y:2,w:12,h:7});L2.push({id:'table',x:0,y:9,w:12,h:9});return L2}
+function pgLay(P,nk){const c=P.cfg;if(!c.lay||!Array.isArray(c.lay))c.lay=pgDefLay(P,nk);const ids=new Set(c.lay.map(x=>x.id));const want=[...Array(nk)].map((_,k)=>'k'+k).concat(['chart','table']);const d=pgDefLay(P,nk);want.forEach(id=>{if(!ids.has(id)&&!(c.hid2||[]).includes(id)){const z=d.find(x=>x.id===id);const my=Math.max(0,...c.lay.map(x=>x.y+x.h));c.lay.push(Object.assign({},z,{y:my}))}});c.lay=c.lay.filter(x=>want.includes(x.id));return c.lay}
+function pgHiddenW(P){const H=P.cfg.hid2||[];if(!H.length)return'';const nm=id=>id==='chart'?'الرسم':id==='table'?'الجدول':'كارت '+(+id.slice(1)+1);return'<select class="pgin" id="pgAddW"><option value="">➕ رجّع خانة</option>'+H.map(id=>`<option value="${id}">${nm(id)}</option>`).join('')+'</select>'}
+function pgPack(L2,mv){const placed=[];const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;const order=L2.slice().sort((a,b)=>(a===mv?-1:b===mv?1:a.y-b.y||a.x-b.x));order.forEach(it=>{if(it!==mv){while(placed.some(p=>ov(p,it)))it.y++}placed.push(it)});
+  /* float up */ L2.slice().sort((a,b)=>a.y-b.y).forEach(it=>{if(it===mv)return;while(it.y>0){it.y--;if(L2.some(p=>p!==it&&ov(p,it))){it.y++;break}}})}
+function pgGrid(P,rows,vis){const c=P.cfg,g=document.getElementById('pgGd');if(!g)return;const K=pgKpis(P,rows);const L2=pgLay(P,K.length).filter(x=>!(c.hid2||[]).includes(x.id));
+  const gw=g.clientWidth||1100,cw=(gw-(PGCOLS-1)*10)/PGCOLS;g.style.gridAutoRows=PGROW+'px';
+  g.innerHTML=L2.map(it=>{let body='',cls='pgcard pgwi';if(it.id[0]==='k'){body=K[+it.id.slice(1)]||'';cls='pgwi pgwk'}else if(it.id==='chart'){const W=it.w*cw+(it.w-1)*10-26,H=it.h*PGROW+(it.h-1)*10-(PG.edit?78:58);body=c.chart==='none'?'<p class="pgmu">الرسم مقفول من الإعدادات</p>':`<div class="pgct"><button class="pgb${c.chart==='bar'?' on':''}" data-ch="bar">أعمدة</button><button class="pgb${c.chart==='line'?' on':''}" data-ch="line">كيرف</button></div>${pgChart(P,rows,W,H)}`}else{body=`<div class="pgtw" style="height:100%">${pgTable(P,vis,rows)}</div>`}
+    return`<div class="${cls}" data-w="${it.id}" style="grid-column:${it.x+1} / span ${it.w};grid-row:${it.y+1} / span ${it.h}">${PG.edit?`<div class="pgdh" data-drag="${it.id}">⠿ اسحب<button data-hw="${it.id}" title="اخفي">✕</button></div><div class="pgrz" data-rz="${it.id}">◢</div>`:''}<div class="pgwb">${body}</div></div>`}).join('');
+  if(PG.edit)pgDnD(P,g,cw)}
+function pgDnD(P,g,cw){const c=P.cfg;const cell=(dx,dy)=>({cx:Math.round(dx/(cw+10)),cy:Math.round(dy/(PGROW+10))});
+  g.querySelectorAll('[data-drag]').forEach(hd=>hd.onpointerdown=e=>{if(e.target.dataset.hw)return;e.preventDefault();const it=c.lay.find(x=>x.id===hd.dataset.drag);const el=hd.parentElement;const sx=e.clientX,sy=e.clientY,ox=it.x,oy=it.y;el.classList.add('drg');hd.setPointerCapture(e.pointerId);
+    hd.onpointermove=ev=>{const d=cell(ev.clientX-sx,ev.clientY-sy);it.x=Math.max(0,Math.min(PGCOLS-it.w,ox+d.cx));it.y=Math.max(0,oy+d.cy);el.style.gridColumn=`${it.x+1} / span ${it.w}`;el.style.gridRow=`${it.y+1} / span ${it.h}`};
+    hd.onpointerup=()=>{hd.onpointermove=null;pgPack(c.lay,it);pgRender()}});
+  g.querySelectorAll('[data-rz]').forEach(hd=>hd.onpointerdown=e=>{e.preventDefault();const it=c.lay.find(x=>x.id===hd.dataset.rz);const el=hd.parentElement;const sx=e.clientX,sy=e.clientY,ow=it.w,oh=it.h;hd.setPointerCapture(e.pointerId);
+    hd.onpointermove=ev=>{const d=cell(ev.clientX-sx,ev.clientY-sy);it.w=Math.max(1,Math.min(PGCOLS-it.x,ow+d.cx));it.h=Math.max(1,oh+d.cy);el.style.gridColumn=`${it.x+1} / span ${it.w}`;el.style.gridRow=`${it.y+1} / span ${it.h}`};
+    hd.onpointerup=()=>{hd.onpointermove=null;pgPack(c.lay,it);pgRender()}});
+  g.querySelectorAll('[data-hw]').forEach(b=>b.onclick=e=>{e.stopPropagation();c.hid2=[...(c.hid2||[]),b.dataset.hw];pgRender()});
+  /* table column drag */
+  g.querySelectorAll('th[data-s]').forEach(th=>{th.draggable=true;th.ondragstart=e=>{e.dataTransfer.setData('text/plain',th.dataset.s)};th.ondragover=e=>{e.preventDefault();th.classList.add('dov')};th.ondragleave=()=>th.classList.remove('dov');th.ondrop=e=>{e.preventDefault();const a=+e.dataTransfer.getData('text/plain'),b=+th.dataset.s;if(a===b)return;const o=c.order.filter(x=>x!==a);o.splice(o.indexOf(b)+(c.order.indexOf(a)<c.order.indexOf(b)?1:0),0,a);c.order=o;pgRender()}})}
 function pgWire(o){const P=PG.cur,c=P.cfg;const $q=s=>o.querySelector(s);
   o.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>pgAct(b.dataset.a));
   o.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{c.chart=b.dataset.ch;pgRender()});
   o.querySelectorAll('th[data-s]').forEach(th=>th.onclick=()=>{const i=+th.dataset.s;c.sort=c.sort&&c.sort.c===i?{c:i,asc:!c.sort.asc}:{c:i,asc:P.D.typ[i]==='t'};pgRender()});
   $q('#pgPer').onchange=e=>{c.per=e.target.value;pgRefresh()};$q('#pgSec').onchange=e=>{c.sec=e.target.value;pgRefresh()};$q('#pgCmp').onchange=e=>{c.cmp=e.target.value;pgRefresh(true)};
   const sr=$q('#pgSr');sr.oninput=()=>{PG.srch=sr.value;const pos=sr.selectionStart;pgRender();const n=o.querySelector('#pgSr');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
-  if(!PG.edit)return;
+  {const aw=$q('#pgAddW');if(aw)aw.onchange=()=>{c.hid2=(c.hid2||[]).filter(x=>x!==aw.value);pgRender()}}
+  if(!PG.edit||!PG.set)return;
   o.querySelectorAll('[data-hid]').forEach(x=>x.onchange=()=>{const i=+x.dataset.hid;c.hidden=x.checked?c.hidden.filter(h=>h!==i):[...c.hidden,i];pgRender()});
   o.querySelectorAll('[data-nm]').forEach(x=>x.onchange=()=>{const i=+x.dataset.nm;const v=x.value.trim();if(v&&v!==P.D.cols[i])c.names[i]=v;else delete c.names[i];pgRender()});
   o.querySelectorAll('[data-cy]').forEach(x=>x.onchange=()=>{const i=+x.dataset.cy;c.cy=x.checked?[...c.cy,i]:c.cy.filter(h=>h!==i);pgRender()});
@@ -1112,10 +1146,10 @@ function pgWire(o){const P=PG.cur,c=P.cfg;const $q=s=>o.querySelector(s);
   $q('#pgTi').onchange=e=>{P.title=e.target.value.trim()||P.title;pgRender()};
   const so=()=>{const v=$q('#pgSc').value;c.sort=v===''?null:{c:+v,asc:$q('#pgSa').value==='1'};pgRender()};$q('#pgSc').onchange=so;$q('#pgSa').onchange=so;
   $q('#pgLm').onchange=e=>{c.limit=+e.target.value;pgRender()};$q('#pgCh').onchange=e=>{c.chart=e.target.value;pgRender()};$q('#pgCx').onchange=e=>{c.cx=+e.target.value;pgRender()};$q('#pgAu').onchange=e=>{c.auto=e.target.checked};
-  $q('#pgRs').onclick=()=>{const n=pgDefCfg(P.D);n.per=c.per;n.sec=c.sec;n.cmp=c.cmp;P.cfg=n;pgRender()};$q('#pgDone').onclick=()=>{PG.edit=false;pgRender()}}
+  $q('#pgRs').onclick=()=>{const n=pgDefCfg(P.D);n.per=c.per;n.sec=c.sec;n.cmp=c.cmp;n.lay=c.lay;n.hid2=c.hid2;P.cfg=n;pgRender()};$q('#pgDone').onclick=()=>{PG.set=false;pgRender()}}
 function pgAoa(P){const {vis,rows}=pgView(P);return[vis.map(i=>pgName(P,i)),...rows.map(r=>vis.map(i=>{if(P.D.typ[i]==='t')return r[i];const v=pgN(r[i]);return v?(v.p?v.n/100:v.n):r[i]}))]}
 async function pgAct(a){const P=PG.cur;if(!P)return;
-  if(a==='close')return pgClose();if(a==='edit'){PG.edit=!PG.edit;return pgRender()}if(a==='ref')return pgRefresh();if(a==='list')return pgList();
+  if(a==='close')return pgClose();if(a==='edit'){PG.edit=!PG.edit;PG.set=false;return pgRender()}if(a==='set'){PG.set=!PG.set;return pgRender()}if(a==='lrs'){P.cfg.lay=null;P.cfg.hid2=[];return pgRender()}if(a==='ref')return pgRefresh();if(a==='list')return pgList();
   if(a==='xl'){try{const A=pgAoa(P);const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=A[0].map(()=>({wch:18}));A[0].forEach((_,j)=>{const i=pgView(P).vis[j];if(P.D.typ[i]==='p')for(let r=1;r<A.length;r++){const cl=ws[XLSX.utils.encode_cell({r,c:j})];if(cl&&typeof cl.v==='number')cl.z='0.0%'}});const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'Bosla');XLSX.writeFile(wb,(P.title||'Bosla').replace(/[\\/:*?"<>|]/g,' ').slice(0,60)+'.xlsx')}catch(e){alert('مقدرتش أطلع الإكسيل: '+e.message)}return}
   if(a==='cp'){const {vis,rows}=pgView(P);const tx=[vis.map(i=>pgName(P,i)).join('\t'),...rows.map(r=>vis.map(i=>r[i]).join('\t'))].join('\n');try{await navigator.clipboard.writeText(tx);pgToast('✓ اتنسخ الجدول')}catch(e){}return}
   if(a==='wa'){const {vis,rows}=pgView(P);const txt='📊 '+P.title+'\n'+rows.slice(0,20).map((r,k)=>(k+1)+'. '+vis.map(i=>r[i]).join(' | ')).join('\n')+(rows.length>20?`\n… و${rows.length-20} كمان`:'');window.open('https://wa.me/?text='+encodeURIComponent(txt),'bosla_wa');return}
