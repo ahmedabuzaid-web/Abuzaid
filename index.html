@@ -1374,7 +1374,7 @@ async function extraQ(q,n){
     const B=bd.filter(r=>r[2]==='Bonus'),D=bd.filter(r=>r[2]!=='Bonus');const sum=a=>a.reduce((x,r)=>x+(+r[3]||0),0);
     const wantB=/بونص|bonus|مكاف|حافز/.test(n)&&!/خصم|خصوم|جزا/.test(n);const L=wantB?B:D;const per=new Map();L.forEach(r=>per.set(r[0],(per.get(r[0])||0)+(+r[3]||0)));
     const top=[...per].sort((a,b)=>b[1]-a[1]).slice(0,10);const rs=new Map();L.forEach(r=>rs.set(r[4],(rs.get(r[4])||0)+1));
-    return `🧾 ${mon}${W}:\nالخصومات: ${D.length} بند بإجمالي ${fmt(sum(D))} ج\nالبونص: ${B.length} بند بإجمالي ${fmt(sum(B))} ج\n\nأكتر مناديب في ${wantB?'البونص':'الخصومات'}:\n`+top.map(([id,v],i)=>`${i+1}. ${byId.get(id)?.[1]||id}: ${fmt(v)} ج`).join('\n')+`\n\nأكتر الأسباب:\n`+[...rs].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`• ${k||'بدون سبب'}: ${v}`).join('\n')}
+    return `🧾 ${mon}${W}:\n${/بونص|bonus|مكاف|حافز/.test(n)&&/خصم|خصوم|جزا/.test(n)?`الخصومات: ${D.length} بند بإجمالي ${fmt(sum(D))} ج\nالبونص: ${B.length} بند بإجمالي ${fmt(sum(B))} ج`:wantB?`البونص: ${B.length} بند بإجمالي ${fmt(sum(B))} ج`:`الخصومات: ${D.length} بند بإجمالي ${fmt(sum(D))} ج`}\n\nأكتر مناديب في ${wantB?'البونص':'الخصومات'}:\n`+top.map(([id,v],i)=>`${i+1}. ${byId.get(id)?.[1]||id}: ${fmt(v)} ج`).join('\n')+`\n\nأكتر الأسباب:\n`+[...rs].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`• ${k||'بدون سبب'}: ${v}`).join('\n')}
   // احسن/اسوا مناديب على مستوى الشبكة
   if(!hub&&/(احسن|افضل|اعلي|اشطر|اسوا|اوحش|اقل|اضعف)/.test(n)&&/مناديب|مندوب|ستارز|stars/.test(n)&&!/هب|فرع|فروع|كونتراكتور|مقاول/.test(n)){
     const low=/اسوا|اوحش|اقل|اضعف/.test(n);const N=Math.min(50,+(n.match(/\d+/)||[10])[0]||10);const ds=days.slice(-7);const T=new Map();
@@ -1561,7 +1561,7 @@ async function workedQ(q,n){
   if(!/شغال|اشتغل|اخد(وا)?\s*شغل|خد(وا)?\s*شغل|خرج(وا)?/.test(n))return null;
   if(!/مندوب|مناديب|كام|عدد|ستار|شغالين/.test(n))return null;
   if(/يوزر|مفتوح|active|اكتف|مقفول|ترتيب|اعلي|اعلى|اكتر|اكثر|اقل|افضل|احسن|اسوا|اوحش|غياب|غايب|مين|اسماء|اسم|نسبه|ريت|تسليم|استلام|وقت|ساعه|خصم|بونص|محفظ|تارجت|ميسنج|ناقص|مقاول/.test(n))return null;
-  const hub=findHub(q),SP=secPred(n),inH=r=>hub?r[2]===hub:SP(r),W=hub?' في '+hub:'';
+  const hub=findHub(q),SP=secPred(n),inH=r=>hub?r[2]===hub:SP(r),W=hub?' في '+hub:(/\bfm\b/i.test(n)?' في FM':/owned/i.test(n)?' في Owned Fleet':/\blm\b/i.test(n)?' في LM':'');
   const all=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);if(!all.length)return null;const last=all[all.length-1];const td=ymd(new Date());
   let ds=null,lb='';const nd=n.match(/(?:اخر|آخر)\s*(\d{1,2})\s*(?:يوم|ايام|أيام)/);
   if(/الشهر اللي فات|الشهر الماضي|الشهر السابق/.test(n)){const m=new Date(last+'T12:00Z');m.setUTCDate(0);const k=m.toISOString().slice(0,7);ds=all.filter(d=>d.startsWith(k));lb='الشهر اللي فات'}
@@ -1602,9 +1602,23 @@ async function leftQ(q,n){
   return{text:head,...tbl(['المندوب','الـ HUB','آخر يوم شغل','سبب القفل'],L2.slice(0,300).map(o=>[o.r[1],o.r[2],o.d,o.r[5]||'']))}}
 
 async function exactQ(q,n){
-  const hub=findHub(q),SP=secPred(n),inH=r=>hub?r[2]===hub:SP(r),W=hub?' في '+hub:'';
+  const hub=findHub(q),SP=secPred(n),inH=r=>hub?r[2]===hub:SP(r),W=hub?' في '+hub:(/\bfm\b/i.test(n)?' في FM':/owned/i.test(n)?' في Owned Fleet':/\blm\b/i.test(n)?' في LM':'');
   const act=r=>/^(true|1|active|yes)$/i.test(String(r[4]))||r[4]===true;
   const rank=/ترتيب|اعلي|اعلى|اكتر|اكثر|اقل|افضل|احسن|اسوا|اوحش|انهي|مين|اسماء|top|تحت|فوق الاستاندر/.test(n);
+  
+  // مشتغلوش من N يوم
+  {const m=n.match(/(?:مشتغلوش|ما اشتغلوش|مااشتغلوش|مش بيشتغل(?:وا)?|مختفي(?:ين)?|غايبين)\s*(?:من|بقالهم|بقاله|اكتر من)?\s*(\d{1,2})\s*(?:يوم|ايام)/);
+   if(m){const N=+m[1];const all=Object.keys(META.days||{}).sort().filter(d=>new Date(d+'T12:00Z').getUTCDay()!==5);const ds=all.slice(-N);if(ds.length<N)return `البيانات المرفوعة ${all.length} يوم بس، فمقدرش أحسب ${N} يوم.`;
+     const gs=[];for(const d of ds){const g=await dayAll(d);if(g)gs.push(g)}const L=STARS.filter(r=>inH(r)&&act(r)&&!gs.some(g=>g(r[0])));
+     const head=`😴 يوزرات مفتوحة${W} مشتغلوش ولا يوم في آخر ${N} يوم شغل: ${fmt(L.length)}`;if(!L.length)return head;
+     if(!hub){const M=new Map();L.forEach(r=>M.set(r[2],(M.get(r[2])||0)+1));return{text:head,...tbl(['الـ HUB','العدد'],[...M].sort((a,b)=>b[1]-a[1]))}}
+     return{text:head,...tbl(['المندوب','الـ HUB','الموبايل','انضم'],L.slice(0,300).map(r=>[r[1],r[2],r[3]||'',r[8]||'']))}}}
+  // خصم/بونص أكتر من N
+  {const m=n.match(/(خصم|خصومات|بونص)\s*(?:اكتر من|اكثر من|فوق|اكبر من)\s*(\d[\d,]*)/);if(m&&typeof BD!=='undefined'){const N=+m[2].replace(/,/g,'');const isB=/بونص/.test(m[1]);const mon=(Object.keys(META.days||{}).sort().pop()||ymd(new Date())).slice(0,7);
+     const S=new Map();BD.forEach(r=>{if(!String(r[1]).startsWith(mon))return;if((r[2]==='Bonus')!==isB)return;if(r[5]&&/reject|cancel|رفض/i.test(String(r[5])))return;S.set(r[0],(S.get(r[0])||0)+(+r[3]||0))});
+     const byId=new Map(STARS.map(r=>[r[0],r]));const L=[...S].filter(([id,v])=>v>N&&byId.get(id)&&inH(byId.get(id))).sort((a,b)=>b[1]-a[1]);
+     return{text:`🧾 ${isB?'بونص':'خصومات'} أكتر من ${fmt(N)} ج${W} ، ${mon}: ${fmt(L.length)} مندوب`,...tbl(['المندوب','الـ HUB',isB?'إجمالي البونص':'إجمالي الخصم'],L.slice(0,300).map(([id,v])=>[byId.get(id)[1],byId.get(id)[2],Math.round(v)]))}}}
+
   // يوزرات مفتوحة / مقفولة
   if(/يوزر|مقفول|مفتوح|active|اكتف/.test(n)&&/كام|عدد/.test(n)&&!rank&&!/مشي|ساب/.test(n)){const P2=STARS.filter(inH);const a=P2.filter(act).length;
     if(/مقفول/.test(n)&&!/مفتوح/.test(n))return `⛔ يوزرات مقفولة${W}: ${fmt(P2.length-a)}`;if(/مفتوح|active|اكتف/.test(n)&&!/مقفول/.test(n))return `🟢 يوزرات مفتوحة${W}: ${fmt(a)}`;return `🟢 يوزرات مفتوحة${W}: ${fmt(a)}\n⛔ يوزرات مقفولة: ${fmt(P2.length-a)}`}
@@ -1633,7 +1647,7 @@ async function exactQ(q,n){
       return `⚖️ ${hub||'كل الفروع'}: ${A.lb} مقابل ${B.lb}\n`+ks.map(k=>{const va=k==='ريت'?(a.rec?a.ok/a.rec*100:0):k==='تسليم'?a.ok:k==='استلام'?a.rec:k==='فشل'?a.fl:a.cod,vb=k==='ريت'?(b.rec?b.ok/b.rec*100:0):k==='تسليم'?b.ok:k==='استلام'?b.rec:k==='فشل'?b.fl:b.cod;const df=va-vb;return `${k}: ${k==='ريت'?va.toFixed(1)+'%':fmt(va)} / ${k==='ريت'?vb.toFixed(1)+'%':fmt(vb)} (${df>=0?'▲ +':'▼ '}${k==='ريت'?df.toFixed(1)+'%':fmt(df)})`}).join('\n')}}
   const R=pick(n);const o=await calc(R.ds);if(!o.dd.length)return null;
   const daily=R.ds.length>1&&/يومي|يوميا|كل يوم|جدول/.test(n);
-  const txt=`📦 ${hub||'كل الفروع'} ، ${R.lb}${R.ds.length>1?` (${o.dd.length} يوم)`:''}:\n`+want.map(k=>line(k,o)).join('\n')+(R.ds.includes(td)?'\nℹ️ النهارده لسه شغال، والأرقام بتزيد مع كل أبديت.':'');
+  const txt=`📦 ${hub||('كل الفروع'+(/\bfm\b/i.test(n)?' في FM':/owned/i.test(n)?' في Owned Fleet':/\blm\b/i.test(n)?' في LM':''))} ، ${R.lb}${R.ds.length>1?` (${o.dd.length} يوم)`:''}:\n`+want.map(k=>line(k,o)).join('\n')+(R.ds.includes(td)?'\nℹ️ النهارده لسه شغال، والأرقام بتزيد مع كل أبديت.':'');
   if(!daily)return txt;const cols=['التاريخ',...want.map(k=>k==='ريت'?'الريت':k)];
   return{text:txt,...tbl(cols,o.dd.map(([d,r1,o1,f1,c1])=>[d,...want.map(k=>k==='ريت'?(r1?(o1/r1*100).toFixed(1)+'%':'0%'):k==='تسليم'?o1:k==='استلام'?r1:k==='فشل'?f1:Math.round(c1))]))}}
 async function answer1(q2){   {try{const xq=await exactQ(q2,norm(q2));if(xq)return xq}catch(e){console.log('exact',e)}}   {try{const lq=await leftQ(q2,norm(q2));if(lq)return lq}catch(e){console.log('left',e)}}   {try{const wq=await workedQ(q2,norm(q2));if(wq)return wq}catch(e){console.log('worked',e)}}
@@ -1845,8 +1859,9 @@ async function smart(q,n){const hub=findHub(q);const where=hub?' في '+hub:'';
     const per=`من ${ds[0]} لـ ${ds[ds.length-1]}`;if(!rows.length)return `مفيش حد غاب أكتر من ${th} ${th===1?'مرة':'مرات'}${where}، ${per} 👍`;
     return{text:`📋 غابوا${th?' أكتر من '+th+(th===1?' مرة':' مرات'):''}${where}، ${per}: ${rows.length} مندوب`,...tbl(['المندوب','الـ HUB','أيام الغياب','أيام الشغل','الموبايل'],rows.slice(0,300).map(o=>[o.r[1],o.r[2],o.ab,o.wd,o.r[3]||'']))}}
   if(/(احسن|افضل|اعلي|اسوا|اوحش|اقل|top|best|worst)/.test(n)&&/مناديب|مندوب|stars|ستارز/.test(n)){if(!hub)return 'قولي اسم الـ HUB. مثال: أحسن 10 مناديب في مدينتي الشهر ده';
-    const ds=rangeFor(/اسبوع|week|من\s*\d|امبارح|النهارده/.test(n)?q:q+' الشهر');if(!ds.length)return 'مفيش داتا.';const N=+((q.match(/\b(\d{1,2})\b/)||[])[1])||10;const byRate=/ريت|تسليم|rate/.test(n);const low=/اسوا|اوحش|اقل|worst/.test(n);
+    const ds=rangeFor(/اسبوع|week|من\s*\d|امبارح|النهارده/.test(n)?q:q+' الشهر');if(!ds.length)return 'مفيش داتا.';const N=+((q.match(/\b(\d{1,2})\b/)||[])[1])||10;const byCnt=/تسليم|سلم|استلام|استلم/.test(n)&&!/ريت|نسبه|نسبة|rate/.test(n);const byRate=!byCnt&&/ريت|rate/.test(n);const recK=/استلام|استلم/.test(n);const low=/اسوا|اوحش|اقل|worst/.test(n);
     let arr=(await absCounts(ds,STARS.filter(r=>r[2]===hub&&isAct(r)))).map(o=>({...o,att:o.wd+o.ab?o.wd/(o.wd+o.ab)*100:null,rate:o.rec?o.ok/o.rec*100:null}));
+    if(byCnt){arr=arr.filter(o=>o.wd>0);const k=recK?'rec':'ok';arr.sort((a,b)=>b[k]-a[k]);if(low)arr.reverse();return{text:`${low?'⚠️ أقل':'🏆 أعلى'} ${N} مناديب في ${hub} في ${recK?'الاستلام':'التسليم'}، من ${ds[0]} لـ ${ds[ds.length-1]}`,...tbl(['#','المندوب',recK?'استلام':'تسليم','أيام الشغل','الريت'],arr.slice(0,N).map((o,i)=>[i+1,o.r[1],recK?o.rec:o.ok,o.wd,o.rec?(o.ok/o.rec*100).toFixed(1)+'%':'-']))}}
     arr=byRate?arr.filter(o=>o.rec>=20):arr.filter(o=>o.att!=null&&o.wd>0);const k=byRate?'rate':'att';arr.sort((a,b)=>b[k]-a[k]||b.wd-a.wd);if(low)arr.reverse();
     return{text:`${low?'⚠️ أسوأ':'🏆 أحسن'} ${N} مناديب في ${hub} في ${byRate?'نسبة التسليم':'الحضور'}، من ${ds[0]} لـ ${ds[ds.length-1]}`,...tbl(['#','المندوب','الحضور','أيام الشغل','الغياب','الريت'],arr.slice(0,N).map((o,i)=>[i+1,o.r[1],o.att==null?'-':o.att.toFixed(1)+'%',o.wd,o.ab,o.rate==null?'-':o.rate.toFixed(1)+'%']))}}
   return null}
